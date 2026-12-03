@@ -33,6 +33,8 @@ class RoomController extends BaseController {
   final privateInvite = Rxn<PrivateTableInvite>();
 
   StreamSubscription<int>? _revisionSubscription;
+  String? _navigatedGameRoomId;
+  bool _isFetchingRevision = false;
 
   RoomLobbySnapshot? get room => snapshot.value;
 
@@ -53,7 +55,6 @@ class RoomController extends BaseController {
 
   @override
   void onInit() {
-    getPublicRooms();
     super.onInit();
     log('RoomController init ${identityHashCode(this)}');
   }
@@ -88,8 +89,9 @@ class RoomController extends BaseController {
       log('create table resp ${snapshot.value?.roomId}');
 
       _watch(result.roomId);
+      final roomCode = snapshot.value?.joinCode ?? result.roomId;
       AppRoute.hostLobby.go(
-        queryParams: {'roomCode': '${snapshot.value?.joinCode}'},
+        pathParams: {'roomCode': roomCode},
       );
     });
   }
@@ -133,13 +135,14 @@ class RoomController extends BaseController {
       log('join matchmaking ${result.toJson()}');
 
       _watch(result.roomId);
+      final roomCode = snapshot.value?.joinCode ?? result.roomId;
       if (snapshot.value?.isLocalHost == true) {
         AppRoute.hostLobby.go(
-          queryParams: {'roomCode': '${snapshot.value?.joinCode}'},
+          pathParams: {'roomCode': roomCode},
         );
       } else {
         AppRoute.guestLobby.go(
-          pathParams: {'roomCode': '${snapshot.value?.joinCode}'},
+          pathParams: {'roomCode': roomCode},
         );
       }
     });
@@ -149,16 +152,27 @@ class RoomController extends BaseController {
   // PUBLIC
   //=========================================================
 
-  Future getPublicRooms() async {
+  Future<void> getPublicRooms({bool createIfEmpty = false}) async {
     await execute(() async {
       final result = await _repository.getPublicTables();
 
       publicTables.value = List.from(result);
-      if (publicTables.isEmpty) {
-        createPublicTable();
+      if (publicTables.isEmpty && createIfEmpty) {
+        await _createAndRefreshPublicTable();
       }
       log('get table resp ${publicTables.toJson()}');
     });
+  }
+
+  Future<void> _createAndRefreshPublicTable({String? displayName}) async {
+    final name = (displayName ?? CommonServices.getUserName()).trim();
+    await _repository.createTable(
+      displayName: name.isEmpty ? 'Player' : name,
+      tableName: 'Open Table',
+      maxPlayers: 4,
+      visibility: 'public',
+    );
+    publicTables.value = List.from(await _repository.getPublicTables());
   }
 
   Future joinPublicTable({
@@ -174,13 +188,14 @@ class RoomController extends BaseController {
       snapshot.value = response;
       _watch(snapshot.value?.roomId ?? '');
       log('joined room details ${response.toJson()}');
+      final roomCode = snapshot.value?.joinCode ?? roomId;
       if (snapshot.value?.isLocalHost == true) {
         AppRoute.hostLobby.go(
-          queryParams: {'roomCode': '${snapshot.value?.joinCode}'},
+          pathParams: {'roomCode': roomCode},
         );
       } else {
         AppRoute.guestLobby.go(
-          pathParams: {'roomCode': '${snapshot.value?.joinCode}'},
+          pathParams: {'roomCode': roomCode},
         );
       }
       return response;
@@ -188,27 +203,28 @@ class RoomController extends BaseController {
     return null;
   }
 
-  Future<void> createPublicTable({String? displayName}) async {
-    log('create table');
+  Future<void> createPublicTable({
+    String? displayName,
+    String tableName = 'Open Table',
+    int maxPlayers = 4,
+  }) async {
+    log('create public table');
 
     await execute(() async {
+      final resolvedName = (displayName ?? CommonServices.getUserName()).trim();
       final result = await _repository.createTable(
-        displayName: displayName ?? CommonServices.getUserName(),
-        tableName: 'Luxury',
-        maxPlayers: 4,
+        displayName: resolvedName.isEmpty ? 'Player' : resolvedName,
+        tableName: tableName,
+        maxPlayers: maxPlayers,
         visibility: 'public',
       );
-      log('create table ${result.toJson()}');
-
-      // snapshot.value = result;
-      // log('create table resp ${snapshot.value?.roomId}');
-
-      // _watch(result.roomId);
-      // AppRoute.hostLobby.go(
-      //   queryParams: {'roomCode': '${snapshot.value?.joinCode}'},
-      // );
+      log('create public table ${result.toJson()}');
+      snapshot.value = result;
+      _watch(result.roomId);
+      AppRoute.hostLobby.go(
+        pathParams: {'roomCode': result.joinCode},
+      );
     });
-    getPublicRooms();
   }
 
   //=========================================================
@@ -234,6 +250,7 @@ class RoomController extends BaseController {
       snapshot.value = result;
 
       _watch(result.roomId);
+      AppRoute.guestLobby.go(pathParams: {'roomCode': result.joinCode});
     });
   }
 
@@ -249,8 +266,8 @@ class RoomController extends BaseController {
     });
   }
 
-  Future<void> resumeRoom(String roomId) async {
-    await execute(() async {
+  Future<bool> resumeRoom(String roomId) async {
+    final resumed = await execute<bool>(() async {
       final result = await _repository.fetchLobby(roomId: roomId);
 
       snapshot.value = result;
@@ -260,7 +277,9 @@ class RoomController extends BaseController {
       }
 
       _watch(roomId);
+      return true;
     });
+    return resumed ?? false;
   }
 
   //=========================================================
@@ -310,13 +329,17 @@ class RoomController extends BaseController {
   Future<void> leaveLobby() async {
     final room = snapshot.value;
 
-    if (room == null) return;
+    if (room == null) {
+      clearData();
+      return;
+    }
 
     await execute(() async {
       await _repository.leaveLobby(
         roomId: room.roomId,
         expectedRevision: room.revision,
       );
+      clearData();
     });
   }
 
@@ -325,19 +348,27 @@ class RoomController extends BaseController {
   //=========================================================
 
   void _watch(String roomId) {
+    if (roomId.isEmpty) return;
     _revisionSubscription?.cancel();
+    _navigatedGameRoomId = null;
 
     _revisionSubscription = _repository
         .watchLobbyRevision(roomId: roomId)
         .listen((revision) async {
           final current = snapshot.value;
-          if (current != null && revision > current.revision) {
+          if (current == null || revision <= current.revision) return;
+          if (_isFetchingRevision) return;
+          _isFetchingRevision = true;
+          try {
             final snap = await _repository.fetchLobby(roomId: roomId);
             log('Revision changed: $revision $snap');
             snapshot.value = snap;
-            if (snap.status == 'playing' && snapshot.value != null) {
-              log('11111111');
+            if (snap.status == 'playing' && _navigatedGameRoomId != roomId) {
+              _navigatedGameRoomId = roomId;
+              startedRoomId.value = roomId;
+              _revisionSubscription?.cancel();
               AppRoute.gameTable.offAll(
+                pathParams: {'gameId': roomId},
                 queryParams: {
                   'roomId': roomId,
                   'localPlayerId': snap.localPlayerId,
@@ -345,7 +376,10 @@ class RoomController extends BaseController {
                 },
               );
             }
-            refresh();
+          } catch (e, stackTrace) {
+            log('Error handling lobby revision: $e $stackTrace');
+          } finally {
+            _isFetchingRevision = false;
           }
         });
   }
@@ -377,9 +411,12 @@ class RoomController extends BaseController {
   void clearData() {
     snapshot.value = null;
     startedRoomId.value = null;
+    _navigatedGameRoomId = null;
+    _isFetchingRevision = false;
     rejoinableSessions.clear();
     privateInvite.value = null;
     _revisionSubscription?.cancel();
+    _revisionSubscription = null;
     log('RoomController close ${identityHashCode(this)}');
   }
 }

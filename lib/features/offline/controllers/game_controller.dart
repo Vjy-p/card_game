@@ -19,18 +19,30 @@ import 'package:get/get.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class GameController extends GetxController {
-  GameController({required GameEngine engine}) : _engine = engine;
+  GameController({
+    required GameEngine engine,
+    AdsController? adsController,
+    SupabaseClient? supabaseClient,
+    this.autoInitialize = true,
+  }) : _engine = engine,
+       _adsController = adsController,
+       _injectedSupabase = supabaseClient;
 
   final GameEngine _engine;
+  final AdsController? _adsController;
+  final SupabaseClient? _injectedSupabase;
+  final bool autoInitialize;
   late final AIController _aiController;
   String gameSessionId = DateTime.now().microsecondsSinceEpoch.toString();
-  final adsController = Get.find<AdsController>();
+  AdsController get adsController =>
+      _adsController ?? Get.find<AdsController>();
 
   final Rx<TableViewState> _table = TableViewState.initial().obs;
 
   TableViewState get table => _table.value;
 
-  final SupabaseClient supabase = Supabase.instance.client;
+  SupabaseClient get supabase =>
+      _injectedSupabase ?? Supabase.instance.client;
 
   final Rx<PlayingCard?> _selectedCard = Rx<PlayingCard?>(null);
 
@@ -41,10 +53,15 @@ class GameController extends GetxController {
     duration: const Duration(seconds: 5),
   );
 
+  static String _resolveUserName() {
+    final name = CommonServices.getUserName().trim();
+    return name.isEmpty ? 'You' : name;
+  }
+
   List<PlayerModel> players = [
     PlayerModel(
       id: CommonServices.getUserId(),
-      name: CommonServices.getUserName(),
+      name: _resolveUserName(),
       seat: 0,
       type: PlayerType.human,
     ),
@@ -79,7 +96,9 @@ class GameController extends GetxController {
   void onInit() {
     super.onInit();
     _aiController = AIController(engine: _engine);
-    initializeGame();
+    if (autoInitialize) {
+      initializeGame();
+    }
   }
 
   // void initializeGame() {
@@ -89,8 +108,11 @@ class GameController extends GetxController {
   // }
 
   Future<void> initializeGame() async {
-    gameSessionId = DateTime.now().microsecondsSinceEpoch.toString();
-    final animController = Get.put(GameAnimationController());
+    final session = DateTime.now().microsecondsSinceEpoch.toString();
+    gameSessionId = session;
+    final animController = Get.isRegistered<GameAnimationController>()
+        ? Get.find<GameAnimationController>()
+        : Get.put(GameAnimationController());
 
     // 1. This initializes the deck and fills player hands internally
     _engine.startGame(players: players);
@@ -111,14 +133,22 @@ class GameController extends GetxController {
     // 4. Staggered animation: Add cards round-by-round to reduce rebuild cycles from 52 to 13
     const int cardsPerPlayer = 13;
     for (int round = 0; round < cardsPerPlayer; round++) {
+      if (gameSessionId != session) {
+        animController.stopDealing();
+        return;
+      }
       for (int seat = 0; seat < players.length; seat++) {
         final card = capturedHands[seat]![round];
         players[seat].hand.add(card);
       }
       refreshTable();
-      await Future.delayed(const Duration(milliseconds: 70));
+      await Future.delayed(const Duration(milliseconds: 55));
     }
 
+    if (gameSessionId != session) {
+      animController.stopDealing();
+      return;
+    }
     animController.stopDealing();
     refreshTable();
     log('game initialised');
@@ -128,8 +158,12 @@ class GameController extends GetxController {
   // Actions
   //---------------------------------------------------------------------------
 
+  bool get _isDealing =>
+      Get.isRegistered<GameAnimationController>() &&
+      Get.find<GameAnimationController>().isDealing.value;
+
   void drawCard() {
-    if (!table.canDraw) return;
+    if (_isDealing || !table.canDraw) return;
 
     try {
       _engine.drawFromDeck(playerSeat: 0);
@@ -142,9 +176,10 @@ class GameController extends GetxController {
   }
 
   void takeForwardCard() {
-    if (!table.canTakeForward) return;
+    if (_isDealing || !table.canTakeForward) return;
     try {
       _engine.takeForwardCard(playerSeat: 0);
+      _selectedCard.value = null;
       refreshTable();
     } catch (e) {
       refreshTable();
@@ -182,12 +217,14 @@ class GameController extends GetxController {
   }
 
   bool validate4thCards({required List<PlayingCard> cards}) {
+    if (players.first.jokerUnlocked.value) return true;
     try {
       players.first.jokerUnlocked.value = RuleEngine().validate4thCard(
         cards: cards,
       );
       if (players.first.jokerUnlocked.value) {
         players.first.fourthCard = List.from(cards);
+        _selectedCard.value = null;
       }
       sortCards();
       refreshTable();
@@ -250,6 +287,7 @@ class GameController extends GetxController {
   //---------------------------------------------------------------------------
 
   void refreshTable() {
+    if (!_engine.isStarted) return;
     final opponents = players
         .where((e) => e.seat != 0)
         .map(
@@ -261,7 +299,7 @@ class GameController extends GetxController {
             difficulty: e.difficulty,
             cardCount: e.hand.length,
             isCurrentTurn: _engine.turnManager.currentPlayer == e.seat,
-            isThinking: false,
+            isThinking: e.isThinking,
             hasWon: false,
             score: e.score,
             isJokerUnlocked: e.jokerUnlocked.value,
@@ -320,7 +358,7 @@ class GameController extends GetxController {
   }
 
   Future<void> passSelectedCard() async {
-    if (_selectedCard.value == null) return;
+    if (_isDealing || !table.canDiscard || _selectedCard.value == null) return;
     try {
       _engine.passCard(playerSeat: 0, card: _selectedCard.value!);
 
@@ -341,7 +379,7 @@ class GameController extends GetxController {
     try {
       while (_engine.turnManager.currentPlayer != 0 &&
           !_engine.turnManager.isFinished) {
-        if (session != gameSessionId) {
+        if (session != gameSessionId || !_engine.isStarted) {
           return;
         }
 
@@ -349,10 +387,13 @@ class GameController extends GetxController {
         final PlayerModel aiPlayer = players[currentAiSeat];
 
         // 1. Tell AI to play its turn and GET the move it made
-        // Note: Assuming you update your AIController.playTurn to return the AIMove
         final move = await _aiController.playTurn(aiPlayer);
 
-        if (_engine.state.status != GameStatus.playing) return;
+        if (session != gameSessionId ||
+            !_engine.isStarted ||
+            _engine.state.status != GameStatus.playing) {
+          return;
+        }
 
         // 2. CHECK FOR WIN
         // Use the 'move' returned by the AI Controller
@@ -371,6 +412,9 @@ class GameController extends GetxController {
 
         // Small delay for realism
         await Future.delayed(const Duration(milliseconds: 300));
+        if (session != gameSessionId || !_engine.isStarted) {
+          return;
+        }
 
         refreshTable();
       }
@@ -427,6 +471,7 @@ class GameController extends GetxController {
   }
 
   Future updateUserScore() async {
+    if (_injectedSupabase == null && Get.testMode) return;
     final userID = CommonServices.getUserId();
 
     final int index = winners.indexWhere((e) => e.id == userID);
@@ -465,7 +510,7 @@ class GameController extends GetxController {
       players = [
         PlayerModel(
           id: CommonServices.getUserId(),
-          name: CommonServices.getUserName(),
+          name: _resolveUserName(),
           seat: 0,
           type: PlayerType.human,
         ),

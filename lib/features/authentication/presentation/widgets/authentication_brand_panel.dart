@@ -68,7 +68,7 @@ class _MiniCard extends StatelessWidget {
       width: 56,
       height: 76,
       alignment: Alignment.center,
-      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(AppRadius.card)),
+      decoration: BoxDecoration(color: AppColors.cardSurface, borderRadius: BorderRadius.circular(AppRadius.card)),
       child: Text(symbol, style: TextStyle(fontSize: 28, color: color, fontWeight: FontWeight.w700)),
     );
   }

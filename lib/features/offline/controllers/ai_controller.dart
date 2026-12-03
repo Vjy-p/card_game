@@ -10,6 +10,8 @@ import 'package:card_game/features/offline/controllers/game_controller.dart';
 import 'package:card_game/features/offline/engine/ai_engine.dart';
 import 'package:card_game/features/offline/engine/game_engine.dart';
 import 'package:card_game/features/offline/models/ai_difficulty.dart';
+import 'package:card_game/features/offline/models/card_rank.dart';
+import 'package:card_game/features/offline/models/card_suit.dart';
 import 'package:card_game/features/offline/models/player_model.dart';
 import 'package:card_game/features/offline/models/playing_card.dart';
 import 'package:get/get.dart';
@@ -44,11 +46,17 @@ class AIController extends GetxController {
     player.isThinking = true;
     _triggerRefresh();
     await Future.delayed(_thinkingDelay(difficulty));
-
-    // await _animation.thinking();
+    if (!_engine.isStarted) {
+      player.isThinking = false;
+      return AIMove(takeOpenCard: false, discardCard: moveFallback(player));
+    }
 
     // 2. Decision Phase
     AIMove move = await aiEngine.playTurn(engine: _engine, player: player);
+    if (!_engine.isStarted) {
+      player.isThinking = false;
+      return move;
+    }
 
     // 3. Execution Phase: Draw
     if (move.takeOpenCard) {
@@ -69,7 +77,6 @@ class AIController extends GetxController {
       final bool completesFour = fourthCard.isNotEmpty;
 
       if (winAfterDeckDraw) {
-        // Update the move object to signal a win
         move = AIMove(
           takeOpenCard: move.takeOpenCard,
           discardCard: move.discardCard,
@@ -77,7 +84,6 @@ class AIController extends GetxController {
           declareWin: true,
         );
       } else if (completesFour) {
-        // Update the move object to signal a win
         move = AIMove(
           takeOpenCard: move.takeOpenCard,
           discardCard: move.discardCard,
@@ -91,15 +97,27 @@ class AIController extends GetxController {
     _triggerRefresh();
     // Brief pause so human can see what card was drawn/taken
     await Future.delayed(const Duration(milliseconds: 800));
+    if (!_engine.isStarted) {
+      player.isThinking = false;
+      return move;
+    }
 
     // 4. Execution Phase: Pass
     _engine.passCard(playerSeat: player.seat, card: move.discardCard);
 
     player.isThinking = false;
     _triggerRefresh();
-    // });
     return move;
   }
+
+  PlayingCard moveFallback(PlayerModel player) => player.hand.isNotEmpty
+      ? player.hand.first
+      : const PlayingCard(
+          id: 'fallback',
+          suit: CardSuit.spades,
+          rank: CardRank.ace,
+          deckNumber: 1,
+        );
 
   Duration _thinkingDelay(AIDifficulty difficulty) {
     final random = Random().nextInt(500);

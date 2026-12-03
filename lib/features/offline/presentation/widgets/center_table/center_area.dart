@@ -62,11 +62,11 @@ class CenterArea extends StatelessWidget {
             width: 1.5,
           ),
           borderRadius: BorderRadius.circular(AppRadius.lg),
-          boxShadow: [
+          boxShadow: const [
             BoxShadow(
-              color: Colors.black.withValues(alpha: 0.4),
+              color: AppColors.scrimStrong,
               blurRadius: 12,
-              offset: const Offset(0, 4),
+              offset: Offset(0, 4),
             ),
           ],
         ),

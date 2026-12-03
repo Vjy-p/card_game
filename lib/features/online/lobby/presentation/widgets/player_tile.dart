@@ -1,3 +1,4 @@
+import 'package:card_game/core/theme/app_colors.dart';
 import 'package:flutter/material.dart';
 
 class PlayerTile extends StatelessWidget {
@@ -14,14 +15,17 @@ class PlayerTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final trimmed = name.trim();
+    final initial = trimmed.isNotEmpty ? trimmed[0].toUpperCase() : 'P';
+
     return Card(
       child: ListTile(
-        leading: CircleAvatar(child: Text(name.substring(0, 1).toUpperCase())),
+        leading: CircleAvatar(child: Text(initial)),
         title: Text(name),
         subtitle: isHost ? const Text('Host') : null,
         trailing: Icon(
           connected ? Icons.circle : Icons.circle_outlined,
-          color: connected ? Colors.green : Colors.red,
+          color: connected ? AppColors.success : AppColors.error,
         ),
       ),
     );

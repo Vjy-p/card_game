@@ -1,70 +1,86 @@
 import 'package:flutter/material.dart';
 
 abstract final class AppColors {
-  // Backgrounds
-  static const backgroundPrimary = Color(0xFF0F0C1D); // Deep Midnight Blue
-  static const backgroundSecondary = Color(0xFF1B1731);
+  // Primary Seed & Backgrounds (derived from 0xFF0B131E)
+  static const backgroundPrimary = Color(0xFF0B131E);
+  static const backgroundSecondary = Color(0xFF121D2D);
 
-  // The Table
-  static const surfacePrimary = Color(0xFF252142);
-  static const surfaceElevated = Color(0xFF322C59);
-  static const gameTable = Color(0xFF1E1B33); // Darker, neutral felt
+  // Surfaces & Table (tonal steps of 0xFF0B131E)
+  static const surfacePrimary = Color(0xFF1A283D);
+  static const surfaceElevated = Color(0xFF233550);
+  static const gameTable = Color(0xFF0E1B2B);
+  static const tableDark = Color(0xFF080F18);
+  static const darkBlue = Color(0xFF132236);
+  static const lightGreen = Color(0xFF2B4366);
 
-  // Actions & Accents
-  static const actionPrimary = Color(0xFF00F5FF); // Electric Cyan
-  static const actionPrimaryForeground = Color(0xFF0F0C1D);
-  static const accent = Color(0xFFBD00FF); // Neon Purple
-  static const Color accentPurple = Color(0xFF7C5CFC);
+  // Actions & Accents (dark jewel tones paired with 0xFF0B131E)
+  static const actionPrimary = Color.fromARGB(
+    255,
+    24,
+    37,
+    45,
+  ); // Deep Steel Sapphire
+  static const actionPrimaryForeground = Color(0xFFF3F6FA); // Crisp Ice White
+  static const actionBorder = Color.fromARGB(
+    255,
+    18,
+    25,
+    30,
+  ); // Crisp edge for dark buttons
+  static const actionAccentLight = Color.fromARGB(
+    255,
+    83,
+    103,
+    119,
+  ); // Legible icon/text tint
+  static const accent = Color(0xFF1B5E58); // Deep Forest Teal
+  static const accentPurple = Color(0xFF3E356B); // Deep Velvet Indigo
+  static const gold = Color(0xFFD4A74A);
 
   // Text
-  static const textPrimary = Color(0xFFFFFFFF);
-  static const textSecondary = Color(0xFF9E99C2);
-  static const textMuted = Color(0xFF635E85);
+  static const textPrimary = Color(0xFFF3F6FA);
+  static const textSecondary = Color(0xFF9DB0C9);
+  static const textMuted = Color(0xFF637894);
 
   // Card Colors
-  static const cardRed = Color(0xFFFF2E63); // Neon Pink-Red
-  static const cardBlack = Color(0xFF080808);
+  static const cardRed = Color(0xFFE11D48);
+  static const cardBlack = Color(0xFF0B131E);
+  static const cardSurface = Color(0xFFFFFFFF);
+  static const cardBackBase = Color(0xFF122033);
+  static const cardBackBorder = Color(0x8AF3F6FA);
+  static const cardBorderMuted = Color(0x3DF3F6FA);
 
-  static const success = Color(0xFF00FFAB);
-  static const error = Color(0xFFFF005C);
+  // Semantic Status
+  static const success = Color(0xFF34D399);
+  static const error = Color(0xFFF87171);
+  static const warning = Color(0xFFFBBF24);
 
-  static const borderSubtle = Color.fromARGB(255, 39, 40, 72);
+  // Borders & Dividers
+  static const borderSubtle = Color(0xFF243650);
+  static const border = Color(0xFF334B6E);
+  static const handleBar = Color(0xFFCBD5E1);
 
-  static const lightBackground = Color(0xFFF4F7F5);
+  // Light Palette Tokens
+  static const lightBackground = Color(0xFFF3F6FA);
   static const lightSurface = Color(0xFFFFFFFF);
-  static const lightTextPrimary = Color(0xFF10201A);
-  static const lightTextSecondary = Color(0xFF4C6259);
+  static const lightTextPrimary = Color(0xFF0B131E);
+  static const lightTextSecondary = Color(0xFF475B75);
 
-  // static const cardRed = Color(0xFFC92A2A);
-  // static const cardBlack = Color(0xFF111111);
+  // Shadows, Scrims & Utility
+  static const transparent = Color(0x00000000);
+  static const adBackground = Color(0xFF000000);
+  static const shadowLight = Color(0x1F000000);
+  static const cardShadow = Color(0x42000000);
+  static const scrimDark = Color(0x61000000);
+  static const scrimStrong = Color(0x66000000);
 
-  // Proper blue felt table colors
-  static const Color tableDark = Color.fromARGB(255, 27, 30, 77); // Rich Blue
-  static const Color darkBlue = Color.fromARGB(
-    255,
-    13,
-    16,
-    40,
-  ); // Deep blue for shadow
-  static const Color lightGreen = Color.fromARGB(
-    255,
-    42,
-    44,
-    106,
-  ); // Lighter green for accents
-
-  static const Color gold = Color(0xFFD4AF37);
-
-  static const Color border = Color(0xFF3E2723);
-
-  static const Color cardShadow = Colors.black26;
   static const List<Color> colorsList = [
-    Color(0xFFFFFF00),
-    textMuted,
-    Color(0xFF00FF00),
-    Color(0xFF0033FF),
-    Color(0xFFFF0000),
     actionPrimary,
+    actionAccentLight,
     accent,
+    accentPurple,
+    gold,
+    success,
+    cardRed,
   ];
 }

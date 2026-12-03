@@ -1,5 +1,6 @@
 import 'package:card_game/core/responsive/get_device.dart';
 import 'package:card_game/core/theme/app_spacing.dart';
+import 'package:card_game/core/widgets/smooth_animations.dart';
 import 'package:card_game/features/online/lobby/presentation/widgets/leave_room_button.dart';
 import 'package:card_game/features/online/lobby/presentation/widgets/lobby_header.dart';
 import 'package:card_game/features/online/lobby/presentation/widgets/player_list.dart';
@@ -15,36 +16,57 @@ class GuestLobbyScreen extends GetView<RoomController> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        leading: const CustomBackButton(),
-        title: const Text('Lobby'),
-      ),
-      body: Align(
-        alignment: Alignment.topCenter,
-        child: Container(
-          constraints: BoxConstraints(
-            maxWidth: GetDevice.isMobile(context)
-                ? Get.width
-                : GetDevice.isTablet(context)
-                ? Get.width * 0.9
-                : Get.width / 2,
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, result) async {
+        if (didPop) return;
+        await confirmAndLeaveLobby(controller);
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          leading: CustomBackButton(
+            onTap: () => confirmAndLeaveLobby(controller),
           ),
-          alignment: Alignment.topCenter,
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.md,
-            vertical: AppSpacing.md,
-          ),
-          child: const Column(
-            spacing: 20,
-            children: [
-              LobbyHeader(),
-              RoomInfoCard(),
-              Expanded(child: PlayerList()),
-              WaitingForHostWidget(),
-              // ReadyWidget(),
-              LeaveRoomButton(),
-            ],
+          title: const Text('Lobby'),
+        ),
+        body: SafeArea(
+          child: Align(
+            alignment: Alignment.topCenter,
+            child: Container(
+              constraints: BoxConstraints(
+                maxWidth: GetDevice.isMobile(context)
+                    ? Get.width
+                    : GetDevice.isTablet(context)
+                    ? Get.width * 0.9
+                    : Get.width / 2,
+              ),
+              alignment: Alignment.topCenter,
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.md,
+                vertical: AppSpacing.md,
+              ),
+              child: const Column(
+                spacing: AppSpacing.lg,
+                children: [
+                  SmoothEntrance(
+                    offset: Offset(0, 8),
+                    child: LobbyHeader(),
+                  ),
+                  SmoothEntrance(
+                    delayFraction: 0.1,
+                    child: RoomInfoCard(),
+                  ),
+                  Expanded(
+                    child: SingleChildScrollView(
+                      physics: BouncingScrollPhysics(),
+                      child: PlayerList(),
+                    ),
+                  ),
+                  WaitingForHostWidget(),
+                  LeaveRoomButton(),
+                ],
+              ),
+            ),
           ),
         ),
       ),

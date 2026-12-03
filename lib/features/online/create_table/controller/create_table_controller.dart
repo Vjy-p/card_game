@@ -1,3 +1,4 @@
+import 'package:card_game/core/services/common_services.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
@@ -7,18 +8,31 @@ class CreateTableController extends GetxController {
   final formKey = GlobalKey<FormState>();
 
   final displayNameController = TextEditingController();
-  Rx<FocusNode> displayFocus = FocusNode().obs;
+  final displayFocus = FocusNode();
   final tableNameController = TextEditingController();
-  Rx<FocusNode> tableFocus = FocusNode().obs;
-  Rx<FocusNode> maxPlayersFocus = FocusNode().obs;
+  final tableFocus = FocusNode();
+  final maxPlayersFocus = FocusNode();
 
   final visibility = TableVisibility.privateTable.obs;
 
   final maxPlayers = 4.obs;
-  List<int> maxPlayersList = [2, 3, 4, 5, 6, 7, 8, 9, 10];
+  final List<int> maxPlayersList = [2, 3, 4, 5, 6, 7, 8, 9, 10];
+
+  @override
+  void onInit() {
+    super.onInit();
+    final savedName = CommonServices.getUserName().trim();
+    if (savedName.isNotEmpty) {
+      displayNameController.text = savedName;
+    }
+  }
 
   void changeMaxPlayer(int val) {
     maxPlayers.value = val;
+  }
+
+  void changeVisibility(TableVisibility val) {
+    visibility.value = val;
   }
 
   bool validate() {
@@ -26,12 +40,12 @@ class CreateTableController extends GetxController {
   }
 
   void nextFocus({
-    required Rx<FocusNode> currentFocus,
-    Rx<FocusNode>? nextFocus,
+    required FocusNode currentFocus,
+    FocusNode? nextFocus,
   }) {
-    currentFocus.value.unfocus();
+    currentFocus.unfocus();
     if (nextFocus != null) {
-      nextFocus.value.requestFocus();
+      nextFocus.requestFocus();
     }
   }
 
@@ -39,9 +53,9 @@ class CreateTableController extends GetxController {
   void onClose() {
     displayNameController.dispose();
     tableNameController.dispose();
-    displayFocus.value.unfocus();
-    tableFocus.value.unfocus();
-    maxPlayersFocus.value.unfocus();
+    displayFocus.dispose();
+    tableFocus.dispose();
+    maxPlayersFocus.dispose();
     super.onClose();
   }
 }

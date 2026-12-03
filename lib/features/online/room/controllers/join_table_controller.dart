@@ -1,3 +1,4 @@
+import 'package:card_game/core/services/common_services.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
@@ -6,6 +7,19 @@ class JoinTableController extends GetxController {
 
   final nameController = TextEditingController();
   final codeController = TextEditingController();
+
+  @override
+  void onInit() {
+    super.onInit();
+    final savedName = CommonServices.getUserName().trim();
+    if (savedName.isNotEmpty) {
+      nameController.text = savedName;
+    }
+  }
+
+  bool validate() {
+    return formKey.currentState?.validate() ?? false;
+  }
 
   @override
   void onClose() {

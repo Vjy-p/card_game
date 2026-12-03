@@ -1,4 +1,5 @@
 import 'package:card_game/core/responsive/get_device.dart';
+import 'package:card_game/core/theme/app_motion.dart';
 import 'package:card_game/features/offline/models/playing_card.dart';
 import 'package:card_game/features/offline/presentation/widgets/cards/card_face.dart';
 import 'package:flutter/material.dart';
@@ -11,6 +12,7 @@ class UserCardTile extends StatelessWidget {
     required this.isLocked,
     required this.isSelected,
     required this.onTap,
+    this.leftOffset,
   });
 
   final int index;
@@ -18,29 +20,38 @@ class UserCardTile extends StatelessWidget {
   final bool isLocked;
   final bool isSelected;
   final VoidCallback onTap;
+  final double? leftOffset;
 
   @override
   Widget build(BuildContext context) {
     final isMobile = GetDevice.isMobile(context);
     final isTablet = GetDevice.isTablet(context);
+    final resolvedLeft = leftOffset ??
+        (isMobile
+            ? index * 24.0
+            : isTablet
+            ? index * 32.0
+            : index * 48.0);
 
     return AnimatedPositioned(
       top: isSelected ? -40 : 0,
-      left: isMobile
-          ? index * 24.0
-          : isTablet
-          ? index * 32.0
-          : index * 48.0,
-      duration: const Duration(milliseconds: 250),
+      left: resolvedLeft,
+      duration: AppMotion.fast,
+      curve: AppMotion.standardCurve,
       child: SizedBox(
         width: 65,
         child: GestureDetector(
           onTap: isLocked ? null : onTap,
-          child: AspectRatio(
-            aspectRatio: 0.656,
-            child: CardFace(
-              card: card,
-              isLocked: isLocked,
+          child: AnimatedScale(
+            scale: isSelected ? 1.05 : 1.0,
+            duration: AppMotion.fast,
+            curve: AppMotion.standardCurve,
+            child: AspectRatio(
+              aspectRatio: 0.656,
+              child: CardFace(
+                card: card,
+                isLocked: isLocked,
+              ),
             ),
           ),
         ),

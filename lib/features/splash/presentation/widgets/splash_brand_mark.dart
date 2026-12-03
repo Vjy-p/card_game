@@ -64,11 +64,11 @@ class _CardTile extends StatelessWidget {
         height: size * 1.35,
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: AppColors.cardSurface,
           borderRadius: BorderRadius.circular(AppRadius.card),
           boxShadow: const [
             BoxShadow(
-              color: Color(0x33000000),
+              color: AppColors.cardShadow,
               blurRadius: 18,
               offset: Offset(0, 8),
             ),

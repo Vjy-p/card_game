@@ -37,3 +37,8 @@
 
 # Avoid broad -dontwarn rules. Add them only for specific R8 warnings
 # after confirming the dependency is optional.
+
+# Flutter deferred components / Play Core (not used by this app)
+-dontwarn com.google.android.play.core.splitcompat.**
+-dontwarn com.google.android.play.core.splitinstall.**
+-dontwarn com.google.android.play.core.tasks.**

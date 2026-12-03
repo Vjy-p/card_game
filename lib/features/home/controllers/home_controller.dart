@@ -1,4 +1,5 @@
 import 'package:card_game/features/home/models/home_state.dart';
+import 'package:card_game/features/online/room/controllers/room_controller.dart';
 import 'package:card_game/features/online/room/models/online_table_entities.dart';
 import 'package:get/get.dart';
 
@@ -15,6 +16,22 @@ class HomeController extends GetxController {
   // Rxn<RoomLobbySnapshot> lobby;
 
   RxString error = ''.obs;
+  final RxnString resumingRoomId = RxnString();
+
+  @override
+  void onInit() {
+    super.onInit();
+    if (Get.isRegistered<RoomController>()) {
+      discoverSessions();
+    }
+  }
+
+  Future<void> discoverSessions() async {
+    if (!Get.isRegistered<RoomController>()) return;
+    final rooms = Get.find<RoomController>();
+    await rooms.discoverSessions();
+    rejoinableSessions.assignAll(rooms.rejoinableSessions);
+  }
 
   void beginAction(HomePrimaryAction action) {
     if (isBusy) return;
@@ -25,13 +42,23 @@ class HomeController extends GetxController {
     pendingAction.value = null;
   }
 
-  Future resumeRoom(String id) async {}
+  Future<bool> resumeRoom(String id) async {
+    if (!Get.isRegistered<RoomController>()) return false;
+    if (resumingRoomId.value != null) return false;
+    resumingRoomId.value = id;
+    try {
+      return await Get.find<RoomController>().resumeRoom(id);
+    } finally {
+      resumingRoomId.value = null;
+    }
+  }
 
   @override
   void dispose() {
     pendingAction.value = null;
     rejoinableSessions.clear();
     error.value = '';
+    resumingRoomId.value = null;
     super.dispose();
   }
 }

@@ -1,5 +1,8 @@
+import 'package:card_game/core/services/common_services.dart';
 import 'package:card_game/core/theme/app_colors.dart';
+import 'package:card_game/core/theme/app_motion.dart';
 import 'package:card_game/core/theme/app_spacing.dart';
+import 'package:card_game/core/widgets/smooth_animations.dart';
 import 'package:card_game/features/online/room/controllers/room_controller.dart';
 import 'package:card_game/features/online/room/models/online_table_entities.dart';
 import 'package:card_game/utils/custom_back_button.dart';
@@ -19,6 +22,21 @@ class PublicMatchmakingScreen extends StatefulWidget {
 class _PublicMatchmakingScreenState extends State<PublicMatchmakingScreen> {
   final _nameController = TextEditingController();
   final _roomController = Get.find<RoomController>();
+  int _maxPlayers = 4;
+
+  @override
+  void initState() {
+    super.initState();
+    final savedName = CommonServices.getUserName().trim();
+    if (savedName.isNotEmpty) {
+      _nameController.text = savedName;
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        _roomController.getPublicRooms();
+      }
+    });
+  }
 
   @override
   void dispose() {
@@ -33,16 +51,27 @@ class _PublicMatchmakingScreenState extends State<PublicMatchmakingScreen> {
     return false;
   }
 
-  // Future<void> _quickMatch() async {
-  //   if (!_validateName()) return;
-  //   await _roomController.joinMatchmaking(
-  //     displayName: _nameController.text.trim(),
-  //     maxPlayers: _maxPlayers,
-  //   );
-  // }
+  Future<void> _quickMatch() async {
+    if (!_validateName()) return;
+    FocusManager.instance.primaryFocus?.unfocus();
+    await _roomController.joinMatchmaking(
+      displayName: _nameController.text.trim(),
+      maxPlayers: _maxPlayers,
+    );
+  }
+
+  Future<void> _createPublicRoom() async {
+    if (!_validateName()) return;
+    FocusManager.instance.primaryFocus?.unfocus();
+    await _roomController.createPublicTable(
+      displayName: _nameController.text.trim(),
+      maxPlayers: _maxPlayers,
+    );
+  }
 
   Future<void> _join(PublicTableSummary table) async {
     if (!_validateName()) return;
+    FocusManager.instance.primaryFocus?.unfocus();
     await _roomController.joinPublicTable(
       roomId: table.roomId,
       displayName: _nameController.text.trim(),
@@ -60,74 +89,109 @@ class _PublicMatchmakingScreenState extends State<PublicMatchmakingScreen> {
         child: RefreshIndicator(
           onRefresh: () => _roomController.getPublicRooms(),
           child: Align(
-            alignment: AlignmentGeometry.topCenter,
+            alignment: Alignment.topCenter,
             child: SingleChildScrollView(
               padding: const EdgeInsets.all(AppSpacing.lg),
-              physics: const BouncingScrollPhysics(),
+              physics: const AlwaysScrollableScrollPhysics(
+                parent: BouncingScrollPhysics(),
+              ),
               child: Container(
                 constraints: const BoxConstraints(maxWidth: 800),
                 alignment: Alignment.topCenter,
                 child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Text(
-                      'Find a table',
-                      style: Theme.of(context).textTheme.headlineLarge,
-                    ),
-                    const SizedBox(height: AppSpacing.xs),
-                    Text(
-                      'Join the oldest compatible quick-match room, or choose an open public table.',
-                      style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                        color: AppColors.textSecondary,
+                    SmoothEntrance(
+                      offset: const Offset(0, 10),
+                      child: Column(
+                        children: [
+                          Text(
+                            'Find a table',
+                            textAlign: TextAlign.center,
+                            style: Theme.of(context).textTheme.headlineLarge,
+                          ),
+                          const SizedBox(height: AppSpacing.xs),
+                          Text(
+                            'Jump into a quick match or join an open public table.',
+                            textAlign: TextAlign.center,
+                            style: Theme.of(context).textTheme.bodyLarge
+                                ?.copyWith(color: AppColors.textSecondary),
+                          ),
+                        ],
                       ),
                     ),
                     const SizedBox(height: AppSpacing.lg),
-                    Obx(() {
-                      return TextField(
-                        controller: _nameController,
-                        enabled: !_roomController.isLoading.value,
-                        maxLength: 24,
-                        decoration: const InputDecoration(
-                          labelText: 'Display name',
-                          prefixIcon: Icon(Icons.person_outline_rounded),
-                          counterText: '',
+                    SmoothEntrance(
+                      delayFraction: 0.08,
+                      child: Card(
+                        child: Padding(
+                          padding: const EdgeInsets.all(AppSpacing.lg),
+                          child: Obx(() {
+                            final loading = _roomController.isLoading.value;
+                            return Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                TextField(
+                                  controller: _nameController,
+                                  enabled: !loading,
+                                  maxLength: 24,
+                                  decoration: const InputDecoration(
+                                    labelText: 'Display name',
+                                    prefixIcon: Icon(
+                                      Icons.person_outline_rounded,
+                                    ),
+                                    counterText: '',
+                                  ),
+                                ),
+                                const SizedBox(height: AppSpacing.md),
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: DropdownButtonFormField<int>(
+                                        initialValue: _maxPlayers,
+                                        decoration: const InputDecoration(
+                                          labelText: 'Table size',
+                                          prefixIcon: Icon(
+                                            Icons.groups_rounded,
+                                          ),
+                                        ),
+                                        items: [2, 3, 4, 5, 6]
+                                            .map(
+                                              (value) => DropdownMenuItem(
+                                                value: value,
+                                                child: Text('$value players'),
+                                              ),
+                                            )
+                                            .toList(),
+                                        onChanged: loading
+                                            ? null
+                                            : (value) => setState(
+                                                () => _maxPlayers = value ?? 4,
+                                              ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: AppSpacing.md),
+                                    AnimatedPressScale(
+                                      enabled: !loading,
+                                      child: FilledButton.icon(
+                                        onPressed: loading ? null : _quickMatch,
+                                        icon: loading
+                                            ? const CustomLoading(
+                                                dimension: 18,
+                                                strokeWidth: 2,
+                                              )
+                                            : const Icon(Icons.bolt_rounded),
+                                        label: const Text('Quick Match'),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            );
+                          }),
                         ),
-                      );
-                    }),
-                    const SizedBox(height: AppSpacing.md),
-                    // DropdownButtonFormField<int>(
-                    //   initialValue: _maxPlayers,
-                    //   decoration: const InputDecoration(
-                    //     labelText: 'Quick match table size',
-                    //     prefixIcon: Icon(Icons.groups_rounded),
-                    //   ),
-                    //   items: [2, 3, 4, 5, 6, 7, 8, 9, 10]
-                    //       .map(
-                    //         (value) => DropdownMenuItem(
-                    //           value: value,
-                    //           child: Text('$value players'),
-                    //         ),
-                    //       )
-                    //       .toList(),
-                    //   onChanged: lobby.isLoading
-                    //       ? null
-                    //       : (value) => setState(() => _maxPlayers = value ?? 4),
-                    // ),
-                    // const SizedBox(height: AppSpacing.md),
-                    // FilledButton.icon(
-                    //   onPressed: lobby.isLoading ? null : _quickMatch,
-                    //   icon: lobby.isLoading
-                    //       ? const CustomLoading(dimension: 18, strokeWidth: 2)
-                    //       : const Icon(Icons.bolt_rounded),
-                    //   label: Text(lobby.isLoading ? 'Joining…' : 'Quick Match'),
-                    // ),
-                    // if (lobby.errorMessage != null) ...[
-                    //   const SizedBox(height: AppSpacing.md),
-                    //   Text(
-                    //     lobby.errorMessage!,
-                    //     style: TextStyle(color: Theme.of(context).colorScheme.error),
-                    //   ),
-                    // ],
+                      ),
+                    ),
                     const SizedBox(height: AppSpacing.xl),
                     Row(
                       children: [
@@ -136,6 +200,11 @@ class _PublicMatchmakingScreenState extends State<PublicMatchmakingScreen> {
                             'Open public tables',
                             style: Theme.of(context).textTheme.titleLarge,
                           ),
+                        ),
+                        TextButton.icon(
+                          onPressed: _createPublicRoom,
+                          icon: const Icon(Icons.add_rounded, size: 18),
+                          label: const Text('Host Public'),
                         ),
                         IconButton(
                           tooltip: 'Refresh tables',
@@ -146,36 +215,48 @@ class _PublicMatchmakingScreenState extends State<PublicMatchmakingScreen> {
                     ),
                     const SizedBox(height: AppSpacing.sm),
                     Obx(() {
-                      return _roomController.isLoading.value
-                          ? const Center(
-                              child: Padding(
-                                padding: EdgeInsets.all(AppSpacing.xl),
-                                child: CustomLoading(),
-                              ),
-                            )
-                          : const SizedBox();
-                    }),
-                    Obx(() {
-                      return _roomController.errorMessage.isNotEmpty == true
-                          ? _MessageCard(
-                              message: 'Could not load public tables.',
-                              actionLabel: 'Retry',
-                              onAction: () => _roomController.getPublicRooms(),
-                            )
-                          : const SizedBox();
-                    }),
-                    Obx(() {
-                      return !_roomController.isLoading.value
-                          ? ListView.separated(
-                              shrinkWrap: true,
-                              itemCount: _roomController.publicTables.length,
-                              physics: const NeverScrollableScrollPhysics(
-                                parent: BouncingScrollPhysics(),
-                              ),
-                              itemBuilder: (context, index) {
-                                final table =
-                                    _roomController.publicTables[index];
-                                return Card(
+                      final loading = _roomController.isLoading.value;
+                      final hasError = _roomController.hasError.value;
+                      final tables = _roomController.publicTables;
+
+                      Widget content;
+                      if (loading && tables.isEmpty) {
+                        content = const Center(
+                          key: ValueKey('loading'),
+                          child: Padding(
+                            padding: EdgeInsets.all(AppSpacing.xl),
+                            child: CustomLoading(),
+                          ),
+                        );
+                      } else if (hasError && tables.isEmpty) {
+                        content = _MessageCard(
+                          key: const ValueKey('error'),
+                          message: 'Could not load public tables.',
+                          actionLabel: 'Retry',
+                          onAction: () => _roomController.getPublicRooms(),
+                        );
+                      } else if (tables.isEmpty) {
+                        content = _MessageCard(
+                          key: const ValueKey('empty'),
+                          message:
+                              'No open public tables right now. Host one or use Quick Match!',
+                          actionLabel: 'Create Public Table',
+                          onAction: _createPublicRoom,
+                        );
+                      } else {
+                        content = ListView.separated(
+                          key: ValueKey('list_${tables.length}'),
+                          shrinkWrap: true,
+                          itemCount: tables.length,
+                          physics: const NeverScrollableScrollPhysics(),
+                          itemBuilder: (context, index) {
+                            final table = tables[index];
+                            return SmoothEntrance(
+                              delayFraction: (index * 0.08).clamp(0.0, 0.4),
+                              offset: const Offset(0, 10),
+                              child: AnimatedPressScale(
+                                enabled: !loading,
+                                child: Card(
                                   child: ListTile(
                                     leading: const CircleAvatar(
                                       child: Icon(Icons.public_rounded),
@@ -185,19 +266,28 @@ class _PublicMatchmakingScreenState extends State<PublicMatchmakingScreen> {
                                       '${table.playerCount} / ${table.maxPlayers} players',
                                     ),
                                     trailing: FilledButton.tonal(
-                                      onPressed: _roomController.isLoading.value
+                                      onPressed: loading
                                           ? null
                                           : () => _join(table),
                                       child: const Text('Join'),
                                     ),
                                   ),
-                                );
-                              },
-                              separatorBuilder: (context, index) {
-                                return const SizedBox(height: AppSpacing.md);
-                              },
-                            )
-                          : const SizedBox();
+                                ),
+                              ),
+                            );
+                          },
+                          separatorBuilder: (context, index) {
+                            return const SizedBox(height: AppSpacing.sm);
+                          },
+                        );
+                      }
+
+                      return AnimatedSwitcher(
+                        duration: AppMotion.standard,
+                        switchInCurve: AppMotion.standardCurve,
+                        switchOutCurve: AppMotion.standardCurve,
+                        child: content,
+                      );
                     }),
                   ],
                 ),
@@ -211,17 +301,30 @@ class _PublicMatchmakingScreenState extends State<PublicMatchmakingScreen> {
 }
 
 class _MessageCard extends StatelessWidget {
-  const _MessageCard({required this.message, this.actionLabel, this.onAction});
+  const _MessageCard({
+    super.key,
+    required this.message,
+    this.actionLabel,
+    this.onAction,
+  });
+
   final String message;
   final String? actionLabel;
   final VoidCallback? onAction;
+
   @override
   Widget build(BuildContext context) => Card(
     child: Padding(
       padding: const EdgeInsets.all(AppSpacing.lg),
       child: Column(
         children: [
-          Text(message, textAlign: TextAlign.center),
+          Text(
+            message,
+            textAlign: TextAlign.center,
+            style: Theme.of(
+              context,
+            ).textTheme.bodyLarge?.copyWith(color: AppColors.textSecondary),
+          ),
           if (onAction != null) ...[
             const SizedBox(height: AppSpacing.md),
             OutlinedButton(

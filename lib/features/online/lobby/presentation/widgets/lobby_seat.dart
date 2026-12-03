@@ -1,3 +1,5 @@
+import 'package:card_game/core/theme/app_colors.dart';
+import 'package:card_game/core/theme/app_motion.dart';
 import 'package:card_game/features/online/room/models/room_lobby_snapshot.dart';
 import 'package:flutter/material.dart';
 
@@ -10,34 +12,71 @@ class LobbySeat extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final occupied = player != null;
+    final trimmed = player?.displayName.trim() ?? '';
+    final initial = trimmed.isNotEmpty ? trimmed[0].toUpperCase() : '?';
 
     return SizedBox(
-      width: 90,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          CircleAvatar(
-            radius: 28,
-            backgroundColor: occupied ? Colors.orange : Colors.grey,
-            child: occupied
-                ? Text(
-                    player!.displayName[0],
-                    style: const TextStyle(fontSize: 22),
-                  )
-                : const Icon(Icons.person_outline),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            occupied ? player!.displayName : 'Waiting...',
-            style: const TextStyle(color: Colors.white),
-            overflow: TextOverflow.ellipsis,
-          ),
-          if (isHost)
-            const Padding(
-              padding: EdgeInsets.only(top: 4),
-              child: Chip(label: Text('HOST')),
+      width: 92,
+      child: AnimatedSwitcher(
+        duration: AppMotion.standard,
+        switchInCurve: Curves.easeOutBack,
+        child: Column(
+          key: ValueKey(player?.playerId ?? 'empty'),
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            AnimatedContainer(
+              duration: AppMotion.standard,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                boxShadow: occupied
+                    ? [
+                        BoxShadow(
+                          color: AppColors.actionPrimary.withValues(alpha: 0.3),
+                          blurRadius: 12,
+                          spreadRadius: 1,
+                        ),
+                      ]
+                    : null,
+              ),
+              child: CircleAvatar(
+                radius: 28,
+                backgroundColor: occupied
+                    ? AppColors.actionPrimary
+                    : AppColors.surfaceElevated,
+                child: occupied
+                    ? Text(
+                        initial,
+                        style: const TextStyle(
+                          fontSize: 22,
+                          fontWeight: FontWeight.bold,
+                          color: AppColors.actionPrimaryForeground,
+                        ),
+                      )
+                    : const Icon(
+                        Icons.person_outline,
+                        color: AppColors.textMuted,
+                      ),
+              ),
             ),
-        ],
+            const SizedBox(height: 6),
+            Text(
+              occupied ? player!.displayName : 'Waiting...',
+              style: TextStyle(
+                color: occupied ? AppColors.textPrimary : AppColors.textMuted,
+                fontWeight: occupied ? FontWeight.w600 : FontWeight.normal,
+              ),
+              overflow: TextOverflow.ellipsis,
+            ),
+            if (isHost)
+              const Padding(
+                padding: EdgeInsets.only(top: 4),
+                child: Chip(
+                  label: Text('HOST'),
+                  visualDensity: VisualDensity.compact,
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }

@@ -18,7 +18,9 @@ class UserWidget extends StatelessWidget {
     required this.cards,
     required this.canDeclare,
     required this.fourthCard,
+    this.jokerUnlocked = false,
   });
+
   final ActionState state;
   final PlayingCard? selectedCard;
 
@@ -31,16 +33,17 @@ class UserWidget extends StatelessWidget {
   final List<PlayingCard> cards;
   final bool canDeclare;
   final List<PlayingCard> fourthCard;
+  final bool jokerUnlocked;
 
   @override
   Widget build(BuildContext context) {
-    return Stack(
-      alignment: Alignment.center,
-      children: [
-        const UserCardStack(),
-        Align(
-          alignment: AlignmentGeometry.bottomCenter,
-          child: ActionBar(
+    return SizedBox(
+      height: 110,
+      child: Stack(
+        alignment: Alignment.bottomCenter,
+        children: [
+          const UserCardStack(),
+          ActionBar(
             state: state,
             selectedCard: selectedCard,
             onDraw: onDraw,
@@ -52,23 +55,10 @@ class UserWidget extends StatelessWidget {
             cards: cards,
             canDeclare: canDeclare,
             fourthCard: fourthCard,
+            jokerUnlocked: jokerUnlocked,
           ),
-        ),
-
-        // if (player.isThinking)
-        //   const Padding(
-        //     padding: EdgeInsets.only(bottom: 6),
-        //     child: OpponentThinking(),
-        //   ),
-        // OpponentAvatar(
-        //   name: CommonServices.getUserName(),
-        //   isCurrentTurn: false,
-        // ),
-        // OpponentName(name: player.name),
-        // if (player.hasWon) ...[
-        //   const Icon(Icons.emoji_events, color: Colors.amber),
-        // ],
-      ],
+        ],
+      ),
     );
   }
 }

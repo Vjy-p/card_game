@@ -1,0 +1,16 @@
+{
+  "projects": {
+    "default": "cardgame-ec818",
+    "cardgame": "cardgame-ec818"
+  },
+  "targets": {
+    "cardgame-ec818": {
+      "hosting": {
+        "main": [
+          "cardgame-fourthcard"
+        ]
+      }
+    }
+  },
+  "etags": {}
+}

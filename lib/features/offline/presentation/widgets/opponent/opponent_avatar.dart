@@ -1,4 +1,5 @@
 import 'package:card_game/core/theme/app_colors.dart';
+import 'package:card_game/core/theme/app_motion.dart';
 import 'package:card_game/features/online/room/presentation/widgets/turn_glow_widget.dart';
 import 'package:flutter/material.dart';
 import 'package:glass/glass.dart';
@@ -19,35 +20,47 @@ class OpponentAvatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final trimmed = name.trim();
+    final initial = trimmed.isNotEmpty ? trimmed[0].toUpperCase() : 'P';
+
     return Stack(
-      // alignment: AlignmentGeometry.center,
+      alignment: Alignment.center,
       children: [
         TurnGlow(
           active: isCurrentTurn && !isGameEnded,
-          child: CircleAvatar(
-            radius: 24,
-            backgroundColor: isCurrentTurn && !isGameEnded
-                ? Colors.orange
-                : AppColors.tableDark,
-            child: isCurrentTurn
-                ? Text(name[0], style: const TextStyle(fontSize: 22))
-                : const Icon(Icons.person_outline),
+          child: AnimatedContainer(
+            duration: AppMotion.fast,
+            child: CircleAvatar(
+              radius: 24,
+              backgroundColor: isCurrentTurn && !isGameEnded
+                  ? AppColors.warning
+                  : AppColors.tableDark,
+              child: isCurrentTurn && !isGameEnded
+                  ? Text(
+                      initial,
+                      style: const TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.bold,
+                        color: AppColors.actionPrimaryForeground,
+                      ),
+                    )
+                  : const Icon(Icons.person_outline),
+            ),
           ),
         ),
-        if (isJokerUnlocked) ...[
-          Padding(
-            padding: const EdgeInsets.only(top: 10),
-            child:
-                Icon(
-                  Icons.visibility,
-                  color: AppColors.actionPrimary.withValues(alpha: 0.5),
-                  size: 18,
-                ).asGlass(
-                  clipBorderRadius: BorderRadius.circular(12),
-                  tintColor: AppColors.accent,
-                ),
+        if (isJokerUnlocked)
+          Positioned(
+            top: 0,
+            right: 0,
+            child: Icon(
+              Icons.visibility,
+              color: AppColors.actionPrimary.withValues(alpha: 0.8),
+              size: 18,
+            ).asGlass(
+              clipBorderRadius: BorderRadius.circular(12),
+              tintColor: AppColors.accent,
+            ),
           ),
-        ],
       ],
     );
   }

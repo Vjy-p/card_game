@@ -1,5 +1,6 @@
 import 'package:card_game/core/router/app_route.dart';
 import 'package:card_game/core/theme/app_colors.dart';
+import 'package:card_game/core/theme/app_motion.dart';
 import 'package:card_game/core/theme/app_radius.dart';
 import 'package:card_game/core/theme/app_spacing.dart';
 import 'package:card_game/features/offline/models/action_state.dart';
@@ -8,7 +9,6 @@ import 'package:card_game/features/offline/presentation/widgets/user/action_bar/
 import 'package:card_game/features/offline/presentation/widgets/user/action_bar/declare_card_sheet.dart';
 import 'package:card_game/features/offline/presentation/widgets/user/action_bar/fourth_card_bottom_sheet.dart';
 import 'package:flutter/material.dart';
-import 'package:get/get.dart';
 import 'package:glass/glass.dart';
 
 class ActionBar extends StatelessWidget {
@@ -25,6 +25,7 @@ class ActionBar extends StatelessWidget {
     required this.cards,
     required this.canDeclare,
     required this.fourthCard,
+    this.jokerUnlocked = false,
   });
 
   final ActionState state;
@@ -39,11 +40,19 @@ class ActionBar extends StatelessWidget {
   final List<PlayingCard> cards;
   final List<PlayingCard> fourthCard;
   final bool canDeclare;
+  final bool jokerUnlocked;
 
   @override
   Widget build(BuildContext context) {
+    final canDiscard =
+        state == ActionState.waitingToDiscard && selectedCard != null;
+    final canUnlockFourth =
+        !jokerUnlocked &&
+        state != ActionState.opponentTurn &&
+        state != ActionState.gameFinished;
+
     return Container(
-      width: Get.width,
+      width: double.infinity,
       height: 60,
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(AppRadius.sm),
@@ -51,136 +60,139 @@ class ActionBar extends StatelessWidget {
           width: 1.5,
           color: AppColors.lightSurface.withValues(alpha: 0.1),
         ),
-        // gradient: LinearGradient(
-        //   colors: [
-        //     AppColors.lightSurface.withValues(alpha: .40),
-        //     AppColors.lightSurface.withValues(alpha: .10),
-        //   ],
-        //   begin: Alignment.topLeft,
-        //   end: Alignment.bottomRight,
-        // ),
       ),
-
       alignment: Alignment.center,
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.sm,
-        // vertical: AppRadius.sm,
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
+      child: AnimatedSwitcher(
+        duration: AppMotion.standard,
+        switchInCurve: AppMotion.standardCurve,
+        child: (state != ActionState.gameFinished)
+            ? Row(
+                key: const ValueKey('active_bar'),
+                spacing: AppSpacing.md,
+                crossAxisAlignment: CrossAxisAlignment.center,
+                mainAxisAlignment: MainAxisAlignment.spaceAround,
+                children: [
+                  Expanded(
+                    child: ActionButton(
+                      highlighted: canDiscard,
+                      onPressed: canDiscard ? onDiscard : null,
+                      label: 'Discard',
+                      icon: Icon(
+                        Icons.transform,
+                        size: 20,
+                        color: canDiscard
+                            ? AppColors.actionPrimaryForeground
+                            : AppColors.lightBackground.withValues(alpha: 0.7),
+                      ),
+                    ),
+                  ),
+                  Expanded(
+                    child: ActionButton(
+                      onPressed: cards.isNotEmpty ? onSort : null,
+                      label: 'Sort',
+                      icon: Icon(
+                        Icons.sort_by_alpha,
+                        size: 20,
+                        color: AppColors.lightBackground.withValues(alpha: 0.7),
+                      ),
+                    ),
+                  ),
+                  Expanded(
+                    child: ActionButton(
+                      onPressed: canDeclare
+                          ? () {
+                              showModalBottomSheet(
+                                context: context,
+                                isScrollControlled: true,
+                                backgroundColor: AppColors.transparent,
+                                builder: (context) => DeclareCardSheet(
+                                  cards: cards,
+                                  fourthCard: fourthCard,
+                                ),
+                              );
+                            }
+                          : null,
+                      label: 'Group',
+                      icon: Icon(
+                        Icons.category,
+                        size: 20,
+                        color: AppColors.lightBackground.withValues(alpha: 0.7),
+                      ),
+                    ),
+                  ),
+                  Expanded(
+                    child: ActionButton(
+                      onPressed: canUnlockFourth
+                          ? () {
+                              showModalBottomSheet(
+                                context: context,
+                                isScrollControlled: true,
+                                backgroundColor: AppColors.transparent,
+                                builder: (context) =>
+                                    FourthCardBottomSheet(cards: cards),
+                              );
+                            }
+                          : null,
+                      label: jokerUnlocked ? 'Unlocked' : '4th card',
+                      icon: Icon(
+                        jokerUnlocked
+                            ? Icons.verified_rounded
+                            : Icons.check_circle,
+                        size: 20,
+                        color: jokerUnlocked
+                            ? AppColors.actionAccentLight
+                            : AppColors.lightBackground.withValues(alpha: 0.7),
+                      ),
+                    ),
+                  ),
+                ],
+              )
+            : Row(
+                key: const ValueKey('finished_bar'),
+                spacing: AppSpacing.lg,
+                crossAxisAlignment: CrossAxisAlignment.center,
+                mainAxisAlignment: MainAxisAlignment.spaceAround,
+                children: [
+                  Expanded(
+                    child: ActionButton(
+                      onPressed: onExit,
+                      label: 'Home',
+                      icon: Icon(
+                        Icons.home,
+                        size: 20,
+                        color: AppColors.lightBackground.withValues(alpha: 0.7),
+                      ),
+                    ),
+                  ),
+                  Expanded(
+                    child: ActionButton(
+                      onPressed: () {
+                        AppRoute.offlineRanking.go();
+                      },
+                      label: 'Winners',
+                      icon: Icon(
+                        Icons.grade,
+                        size: 20,
+                        color: AppColors.lightBackground.withValues(alpha: 0.7),
+                      ),
+                    ),
+                  ),
+                  Expanded(
+                    child: ActionButton(
+                      highlighted: true,
+                      onPressed: onPlayAgain,
+                      label: 'Play again',
+                      icon: const Icon(
+                        Icons.refresh,
+                        size: 20,
+                        color: AppColors.actionPrimaryForeground,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
       ),
-      // margin: EdgeInsets.symmetric(horizontal: AppSpacing.xs),
-      child: (state != ActionState.gameFinished)
-          ? Row(
-              spacing: AppSpacing.md,
-              crossAxisAlignment: CrossAxisAlignment.center,
-              mainAxisAlignment: MainAxisAlignment.spaceAround,
-              children: [
-                Expanded(
-                  child: ActionButton(
-                    onPressed: selectedCard == null ? null : onDiscard,
-                    label: 'Discard',
-                    icon: Icon(
-                      Icons.transform,
-                      size: 20,
-                      color: AppColors.lightBackground.withValues(alpha: 0.7),
-                    ),
-                  ),
-                ),
-                Expanded(
-                  child: ActionButton(
-                    onPressed: onSort,
-                    label: 'Sort',
-                    icon: Icon(
-                      Icons.sort_by_alpha,
-                      size: 20,
-                      color: AppColors.lightBackground.withValues(alpha: 0.7),
-                    ),
-                  ),
-                ),
-                Expanded(
-                  child: ActionButton(
-                    onPressed: canDeclare
-                        ? () {
-                            showModalBottomSheet(
-                              context: context,
-                              isScrollControlled: true,
-                              backgroundColor: Colors.transparent,
-                              builder: (context) => DeclareCardSheet(
-                                cards: cards,
-                                fourthCard: fourthCard,
-                              ),
-                            );
-                          }
-                        : null,
-                    label: 'Group',
-                    icon: Icon(
-                      Icons.category,
-                      size: 20,
-                      color: AppColors.lightBackground.withValues(alpha: 0.7),
-                    ),
-                  ),
-                ),
-                Expanded(
-                  child: ActionButton(
-                    onPressed: () {
-                      showModalBottomSheet(
-                        context: context,
-                        isScrollControlled: true,
-                        backgroundColor: Colors.transparent,
-                        builder: (context) =>
-                            FourthCardBottomSheet(cards: cards),
-                      );
-                    },
-                    label: '4th card',
-                    icon: Icon(
-                      Icons.check_circle,
-                      size: 20,
-                      color: AppColors.lightBackground.withValues(alpha: 0.7),
-                    ),
-                  ),
-                ),
-              ],
-            )
-          : Row(
-              spacing: AppSpacing.lg,
-              crossAxisAlignment: CrossAxisAlignment.center,
-              mainAxisAlignment: MainAxisAlignment.spaceAround,
-              children: [
-                Expanded(
-                  child: ActionButton(
-                    onPressed: onExit,
-                    label: 'Home',
-                    icon: Icon(
-                      Icons.home,
-                      size: 20,
-                      color: AppColors.lightBackground.withValues(alpha: 0.7),
-                    ),
-                  ),
-                ),
-                Expanded(
-                  child: ActionButton(
-                    onPressed: () {
-                      AppRoute.offlineRanking.go();
-                    },
-                    label: 'Winners',
-                    icon: Icon(
-                      Icons.grade,
-                      size: 20,
-                      color: AppColors.lightBackground.withValues(alpha: 0.7),
-                    ),
-                  ),
-                ),
-                Expanded(
-                  child: ActionButton(
-                    onPressed: onPlayAgain,
-                    label: 'Play again',
-                    icon: Icon(
-                      Icons.refresh,
-                      size: 20,
-                      color: AppColors.lightBackground.withValues(alpha: 0.7),
-                    ),
-                  ),
-                ),
-              ],
-            ),
     ).asGlass(
       blurX: 4,
       blurY: 4,

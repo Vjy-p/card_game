@@ -1,10 +1,13 @@
 import 'package:card_game/core/theme/app_colors.dart';
 import 'package:card_game/core/theme/app_spacing.dart';
+import 'package:card_game/core/widgets/smooth_animations.dart';
 import 'package:card_game/features/online/lobby/presentation/widgets/invite_card.dart';
+import 'package:card_game/features/online/lobby/presentation/widgets/leave_room_button.dart';
 import 'package:card_game/features/online/lobby/presentation/widgets/lobby_footer.dart';
 import 'package:card_game/features/online/lobby/presentation/widgets/lobby_seat.dart';
 import 'package:card_game/features/online/lobby/presentation/widgets/start_game_button.dart';
 import 'package:card_game/features/online/room/controllers/room_controller.dart';
+import 'package:card_game/features/online/room/models/room_lobby_snapshot.dart';
 import 'package:card_game/utils/custom_back_button.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
@@ -14,76 +17,119 @@ class HostLobbyScreen extends GetView<RoomController> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.backgroundPrimary,
-      body: SafeArea(
-        child: Obx(() {
-          final players = controller.players;
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, result) async {
+        if (didPop) return;
+        await confirmAndLeaveLobby(controller);
+      },
+      child: Scaffold(
+        backgroundColor: AppColors.backgroundPrimary,
+        body: SafeArea(
+          child: Obx(() {
+            final players = controller.players;
+            final List<RoomLobbyPlayer> extraPlayers = players.length > 4
+                ? players.sublist(4)
+                : const <RoomLobbyPlayer>[];
 
-          return Column(
-            children: [
-              _buildTopBar(),
-              Expanded(
-                child: Stack(
-                  children: [
-                    Center(
-                      child: Container(
-                        width: 320,
-                        height: 420,
-                        decoration: BoxDecoration(
-                          color: AppColors.backgroundSecondary,
-                          borderRadius: BorderRadius.circular(160),
-                          border: Border.all(
-                            color: AppColors.textMuted,
-                            width: 4,
+            return Column(
+              children: [
+                _buildTopBar(),
+                Expanded(
+                  child: Stack(
+                    children: [
+                      Center(
+                        child: Container(
+                          width: 300,
+                          height: 360,
+                          decoration: BoxDecoration(
+                            gradient: const LinearGradient(
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                              colors: [
+                                AppColors.backgroundSecondary,
+                                AppColors.surfacePrimary,
+                              ],
+                            ),
+                            borderRadius: BorderRadius.circular(150),
+                            border: Border.all(
+                              color: AppColors.borderSubtle,
+                              width: 3,
+                            ),
                           ),
                         ),
                       ),
-                    ),
-
-                    /// Top
-                    Align(
-                      alignment: Alignment.topCenter,
-                      child: LobbySeat(
-                        player: players.length > 1 ? players[1] : null,
+                      Align(
+                        alignment: Alignment.topCenter,
+                        child: Padding(
+                          padding: const EdgeInsets.only(top: AppSpacing.xs),
+                          child: LobbySeat(
+                            player: players.length > 1 ? players[1] : null,
+                          ),
+                        ),
                       ),
-                    ),
-
-                    /// Left
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: LobbySeat(
-                        player: players.length > 2 ? players[2] : null,
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: Padding(
+                          padding: const EdgeInsets.only(left: AppSpacing.xs),
+                          child: LobbySeat(
+                            player: players.length > 2 ? players[2] : null,
+                          ),
+                        ),
                       ),
-                    ),
-
-                    /// Right
-                    Align(
-                      alignment: Alignment.centerRight,
-                      child: LobbySeat(
-                        player: players.length > 3 ? players[3] : null,
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: Padding(
+                          padding: const EdgeInsets.only(right: AppSpacing.xs),
+                          child: LobbySeat(
+                            player: players.length > 3 ? players[3] : null,
+                          ),
+                        ),
                       ),
-                    ),
-
-                    /// Host
-                    Align(
-                      alignment: Alignment.bottomCenter,
-                      child: LobbySeat(
-                        player: players.isNotEmpty ? players[0] : null,
-                        isHost: true,
+                      Align(
+                        alignment: Alignment.bottomCenter,
+                        child: Padding(
+                          padding: const EdgeInsets.only(bottom: AppSpacing.xs),
+                          child: LobbySeat(
+                            player: players.isNotEmpty ? players[0] : null,
+                            isHost: true,
+                          ),
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-              const InviteCard(),
-              const LobbyFooter(),
-              const SizedBox(height: AppSpacing.sm),
-              const StartGameButton(),
-              const SizedBox(height: AppSpacing.lg),
-            ],
-          );
-        }),
+                if (extraPlayers.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.md,
+                      vertical: AppSpacing.xs,
+                    ),
+                    child: Wrap(
+                      spacing: AppSpacing.sm,
+                      runSpacing: AppSpacing.xs,
+                      alignment: WrapAlignment.center,
+                      children: [
+                        for (final player in extraPlayers)
+                          Chip(
+                            avatar: const Icon(Icons.person, size: 16),
+                            label: Text(player.displayName),
+                          ),
+                      ],
+                    ),
+                  ),
+                const SmoothEntrance(
+                  offset: Offset(0, 10),
+                  child: InviteCard(),
+                ),
+                const LobbyFooter(),
+                const SizedBox(height: AppSpacing.sm),
+                const StartGameButton(),
+                const SizedBox(height: AppSpacing.lg),
+              ],
+            );
+          }),
+        ),
       ),
     );
   }
@@ -93,21 +139,20 @@ class HostLobbyScreen extends GetView<RoomController> {
       padding: const EdgeInsets.all(16),
       child: Row(
         children: [
-          CustomBackButton(onTap: controller.leaveLobby),
+          CustomBackButton(
+            onTap: () => confirmAndLeaveLobby(controller),
+          ),
           const Spacer(),
-          const Text(
-            'Host Lobby',
-            style: TextStyle(
+          Text(
+            controller.roomName.isNotEmpty ? controller.roomName : 'Host Lobby',
+            style: const TextStyle(
               color: AppColors.lightSurface,
-              fontSize: 22,
+              fontSize: 20,
               fontWeight: FontWeight.bold,
             ),
           ),
           const Spacer(),
-          const IconButton(
-            onPressed: null,
-            icon: Icon(Icons.settings, color: Colors.transparent),
-          ),
+          const SizedBox(width: 48),
         ],
       ),
     );

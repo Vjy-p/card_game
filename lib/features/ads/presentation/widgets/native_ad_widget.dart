@@ -71,13 +71,13 @@ class _NativeAdWidgetState extends State<NativeAdWidget> {
           ),
           primaryTextStyle: NativeTemplateTextStyle(
             textColor: AppColors.textPrimary,
-            backgroundColor: Colors.transparent,
+            backgroundColor: AppColors.transparent,
             style: NativeTemplateFontStyle.italic,
             size: 12,
           ),
           secondaryTextStyle: NativeTemplateTextStyle(
             textColor: AppColors.textMuted,
-            backgroundColor: Colors.black,
+            backgroundColor: AppColors.adBackground,
             style: NativeTemplateFontStyle.bold,
             size: 12,
           ),

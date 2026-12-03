@@ -1,6 +1,7 @@
 import 'dart:developer';
 
 import 'package:card_game/core/theme/app_colors.dart';
+import 'package:card_game/core/theme/app_motion.dart';
 import 'package:card_game/core/theme/app_spacing.dart';
 import 'package:card_game/features/offline/controllers/game_controller.dart';
 import 'package:card_game/features/offline/models/playing_card.dart';
@@ -20,60 +21,80 @@ class FourthCardBottomSheet extends StatefulWidget {
 
 class _DeclareCardSheetState extends State<FourthCardBottomSheet> {
   late List<PlayingCard> availableCards;
-  // Updated to hold PlayingCard objects instead of ints
   List<PlayingCard> cardSets = [];
-
   bool _isShowing = false;
 
   @override
   void initState() {
     super.initState();
     availableCards = List.from(widget.cards);
-    // Trigger staggered entrance
-    Future.delayed(const Duration(milliseconds: 50), () {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) setState(() => _isShowing = true);
+    });
+  }
+
+  void _addCard(PlayingCard card) {
+    if (cardSets.length >= 4) {
+      customToast(message: '4 cards already selected');
+      return;
+    }
+    setState(() {
+      cardSets.add(card);
+      availableCards.remove(card);
     });
   }
 
   @override
   Widget build(BuildContext context) {
+    final readyToUnlock = cardSets.length == 4;
+
     return GetBuilder<GameController>(
       builder: (controller) {
+        final screenHeight = MediaQuery.of(context).size.height;
         return Container(
-          height: MediaQuery.of(context).size.height * 0.65,
+          height: (screenHeight * 0.65).clamp(430.0, screenHeight * 0.9),
           decoration: const BoxDecoration(
             color: AppColors.backgroundSecondary,
             borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
           ),
           child: Column(
-            // spacing: AppSpacing.xs,
             children: [
-              // Drag Handle
               Container(
                 margin: const EdgeInsets.symmetric(vertical: 12),
                 height: 5,
                 width: 40,
                 decoration: BoxDecoration(
-                  color: Colors.grey[300],
+                  color: AppColors.handleBar,
                   borderRadius: BorderRadius.circular(10),
                 ),
               ),
-              // Header
               Padding(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 20,
-                  vertical: 20,
+                  vertical: 16,
                 ),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Expanded(
-                      child: Text(
-                        'Declare 4th Card',
-                        style: TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                        ),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'Unlock Hidden Joker',
+                            style: TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          Text(
+                            'Select 4 cards of the same rank (${cardSets.length}/4)',
+                            style: const TextStyle(
+                              fontSize: 12,
+                              color: AppColors.textSecondary,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                     MaterialButton(
@@ -89,23 +110,20 @@ class _DeclareCardSheetState extends State<FourthCardBottomSheet> {
                   ],
                 ),
               ),
-              // TOP AREA: The 4 Sets
               _buildDragTarget(),
-              const Spacer(),
+              const SizedBox(height: 8),
               const Padding(
                 padding: EdgeInsets.symmetric(vertical: 8),
                 child: Text(
-                  'DRAG CARDS TO SETS',
+                  'TAP OR DRAG CARDS ABOVE',
                   style: TextStyle(
                     letterSpacing: 1.2,
                     fontSize: 12,
                     fontWeight: FontWeight.bold,
-                    color: Colors.blueGrey,
+                    color: AppColors.textSecondary,
                   ),
                 ),
               ),
-
-              // BOTTOM AREA: The Available Pile
               Expanded(
                 flex: 1,
                 child: Container(
@@ -123,7 +141,7 @@ class _DeclareCardSheetState extends State<FourthCardBottomSheet> {
                   child: SingleChildScrollView(
                     scrollDirection: Axis.horizontal,
                     child: Wrap(
-                      spacing: -26,
+                      spacing: -20,
                       runSpacing: 10,
                       alignment: WrapAlignment.center,
                       children: List.generate(availableCards.length, (index) {
@@ -136,7 +154,6 @@ class _DeclareCardSheetState extends State<FourthCardBottomSheet> {
                   ),
                 ),
               ),
-              // Action Button
               Padding(
                 padding: const EdgeInsets.all(16.0),
                 child: Row(
@@ -146,15 +163,14 @@ class _DeclareCardSheetState extends State<FourthCardBottomSheet> {
                   children: [
                     Expanded(
                       child: ActionButton(
-                        onPressed: () {
-                          Get.back();
-                        },
+                        onPressed: () => Get.back(),
                         label: 'Back',
                         icon: const Icon(Icons.arrow_back_ios, size: 18),
                       ),
                     ),
                     Expanded(
                       child: ActionButton(
+                        highlighted: readyToUnlock,
                         onPressed: () {
                           final bool resp = controller.validate4thCards(
                             cards: cardSets,
@@ -166,8 +182,14 @@ class _DeclareCardSheetState extends State<FourthCardBottomSheet> {
                             customToast(message: 'Wrong 4th cards');
                           }
                         },
-                        label: 'Declare',
-                        icon: const Icon(Icons.check_circle, size: 18),
+                        label: 'Unlock',
+                        icon: Icon(
+                          Icons.check_circle,
+                          size: 18,
+                          color: readyToUnlock
+                              ? AppColors.actionPrimaryForeground
+                              : null,
+                        ),
                       ),
                     ),
                   ],
@@ -182,45 +204,39 @@ class _DeclareCardSheetState extends State<FourthCardBottomSheet> {
 
   Widget _buildDragTarget() {
     return DragTarget<PlayingCard>(
-      onWillAcceptWithDetails: (data) => true,
-      onAcceptWithDetails: (details) {
-        if (cardSets.length < 4) {
-          cardSets.add(details.data);
-          availableCards.remove(details.data);
-        } else {
-          customToast(message: 'Set is Full');
-        }
-        setState(() {});
-      },
+      onWillAcceptWithDetails: (data) => cardSets.length < 4,
+      onAcceptWithDetails: (details) => _addCard(details.data),
       builder: (context, candidateData, rejectedData) {
         final bool isHovering = candidateData.isNotEmpty;
         return AnimatedContainer(
           height: 120,
           margin: const EdgeInsets.symmetric(horizontal: 30),
-          duration: const Duration(milliseconds: 300),
+          duration: AppMotion.fast,
           decoration: BoxDecoration(
             color: isHovering
                 ? AppColors.surfaceElevated
                 : AppColors.surfacePrimary,
             borderRadius: BorderRadius.circular(20),
             border: Border.all(
-              color: isHovering
-                  ? AppColors.surfaceElevated
-                  : AppColors.surfacePrimary,
-              width: isHovering ? 2 : 1,
+              color: isHovering || cardSets.length == 4
+                  ? AppColors.actionBorder
+                  : AppColors.borderSubtle,
+              width: isHovering || cardSets.length == 4 ? 2 : 1,
             ),
           ),
           child: Center(
             child: cardSets.isEmpty
-                ? const Text('add +')
+                ? const Text(
+                    'Tap or drop 4 matching cards',
+                    style: TextStyle(color: AppColors.textSecondary),
+                  )
                 : Wrap(
-                    spacing: 8, // Overlap cards visually
+                    spacing: 8,
                     runSpacing: 4,
                     alignment: WrapAlignment.center,
                     children: cardSets.map((card) {
                       return GestureDetector(
                         onTap: () {
-                          // Tap to return card to pile
                           setState(() {
                             cardSets.remove(card);
                             availableCards.add(card);
@@ -238,44 +254,41 @@ class _DeclareCardSheetState extends State<FourthCardBottomSheet> {
 
   Widget _buildDraggableCard(PlayingCard card, int index) {
     return AnimatedScale(
-      duration: Duration(milliseconds: 300 + (index * 40)),
+      duration: Duration(milliseconds: 220 + (index * 25)),
       scale: _isShowing ? 1.0 : 0.0,
       curve: Curves.easeOutBack,
-      child: Draggable<PlayingCard>(
-        data: card,
-        feedback: _CardWidget(card: card, isDragging: true),
-        childWhenDragging: Opacity(
-          opacity: 0.3,
+      child: GestureDetector(
+        onTap: () => _addCard(card),
+        child: Draggable<PlayingCard>(
+          data: card,
+          feedback: _CardWidget(card: card, isDragging: true),
+          childWhenDragging: Opacity(
+            opacity: 0.3,
+            child: _CardWidget(card: card),
+          ),
           child: _CardWidget(card: card),
         ),
-        child: _CardWidget(card: card),
       ),
     );
   }
 
   Widget _buildMiniCard(PlayingCard card) {
-    return TweenAnimationBuilder(
-      duration: const Duration(milliseconds: 300),
-      tween: Tween<double>(begin: 0, end: 1),
-      builder: (context, double scale, child) {
-        return Transform.scale(
-          scale: scale,
-          child: Container(
-            width: 50,
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(4),
-              boxShadow: const [
-                BoxShadow(color: Colors.black12, blurRadius: 2),
-              ],
-            ),
-            child: AspectRatio(
-              aspectRatio: 5 / 7,
-              child: CardFace(card: card),
-            ),
-          ),
-        );
+    return TweenAnimationBuilder<double>(
+      duration: AppMotion.fast,
+      tween: Tween<double>(begin: 0.7, end: 1.0),
+      curve: Curves.easeOutBack,
+      builder: (context, scale, child) {
+        return Transform.scale(scale: scale, child: child);
       },
+      child: Container(
+        width: 50,
+        decoration: BoxDecoration(
+          color: AppColors.cardSurface,
+          borderRadius: BorderRadius.circular(4),
+          boxShadow: const [BoxShadow(color: AppColors.shadowLight, blurRadius: 2)],
+        ),
+        child: AspectRatio(aspectRatio: 5 / 7, child: CardFace(card: card)),
+      ),
     );
   }
 }
@@ -288,24 +301,23 @@ class _CardWidget extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: Colors.transparent,
+      color: AppColors.transparent,
       child: Transform.rotate(
         angle: isDragging ? 0.05 : 0,
         child: Container(
           width: 55,
           height: 80,
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: AppColors.cardSurface,
             borderRadius: BorderRadius.circular(8),
             boxShadow: [
               BoxShadow(
-                color: isDragging ? Colors.black26 : Colors.black12,
+                color: isDragging ? AppColors.cardShadow : AppColors.shadowLight,
                 blurRadius: isDragging ? 12 : 4,
                 offset: const Offset(0, 2),
               ),
             ],
           ),
-          // Using your CardFace widget inside the container
           child: ClipRRect(
             borderRadius: BorderRadius.circular(8),
             child: CardFace(card: card),

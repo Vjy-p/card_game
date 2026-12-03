@@ -1,0 +1,54 @@
+{
+  "project_info": {
+    "project_number": "659299176443",
+    "project_id": "cardgame-ec818",
+    "storage_bucket": "cardgame-ec818.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:659299176443:android:658042bdcc839ec12ec55e",
+        "android_client_info": {
+          "package_name": "com.game.cardGame"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "659299176443-logi5alug10g2ba2ad3hh2boltqq72p3.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.game.cardGame",
+            "certificate_hash": "0b258d6ade6a08b9fc71726938507a4fa556bcd8"
+          }
+        },
+        {
+          "client_id": "659299176443-8f9ih6a5tt0jtgirpi0m9n23pcn2f8aj.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDT1nWZM_dSKyd5apW1ZtzGrA36iA9rQPs"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "659299176443-8f9ih6a5tt0jtgirpi0m9n23pcn2f8aj.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "659299176443-vq3ums93fbvva988f1evj858ol3bgl2q.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.game.cardGame"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

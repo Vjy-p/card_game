@@ -1,3 +1,4 @@
+import 'package:card_game/core/theme/app_colors.dart';
 import 'package:flutter/material.dart';
 
 class CardBack extends StatelessWidget {
@@ -8,7 +9,7 @@ class CardBack extends StatelessWidget {
     return Card(
       margin: EdgeInsets.zero,
       elevation: 4,
-      color: Colors.transparent,
+      color: AppColors.transparent,
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
       child: Center(

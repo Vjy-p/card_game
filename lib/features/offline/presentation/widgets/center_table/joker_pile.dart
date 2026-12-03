@@ -1,11 +1,11 @@
-import 'package:card_game/core/responsive/get_device.dart';
 import 'package:card_game/core/theme/app_colors.dart';
+import 'package:card_game/core/theme/app_motion.dart';
 import 'package:card_game/core/theme/app_radius.dart';
+import 'package:card_game/core/widgets/smooth_animations.dart';
 import 'package:card_game/features/offline/models/playing_card.dart';
 import 'package:card_game/features/offline/models/playing_card_view_data.dart';
 import 'package:card_game/features/offline/presentation/widgets/cards/playing_card_widget.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_animate/flutter_animate.dart';
 
 class JokerPile extends StatefulWidget {
   const JokerPile({
@@ -20,16 +20,14 @@ class JokerPile extends StatefulWidget {
   final VoidCallback onTap;
 
   @override
-  State<JokerPile> createState() => _OpenPileState();
+  State<JokerPile> createState() => _JokerPileState();
 }
 
-class _OpenPileState extends State<JokerPile> {
+class _JokerPileState extends State<JokerPile> {
   bool _isHovered = false;
 
   @override
   Widget build(BuildContext context) {
-    final isMobile = GetDevice.isMobile(context);
-
     if (widget.card == null) {
       return SizedBox(
         width: 72,
@@ -56,50 +54,54 @@ class _OpenPileState extends State<JokerPile> {
       );
     }
 
-    return Tooltip(
-      message: widget.enabled ? 'Take open card' : 'Cannot take card',
-      child: MouseRegion(
-        onEnter: (_) => setState(() => _isHovered = true),
-        onExit: (_) => setState(() => _isHovered = false),
-        child: GestureDetector(
-          onTap: widget.onTap,
-          child: AnimatedOpacity(
-            opacity: widget.enabled ? 1 : 0.45,
-            duration: const Duration(milliseconds: 200),
-            child: AnimatedScale(
-              scale: _isHovered && widget.enabled ? 1.08 : 1.0,
-              duration: const Duration(milliseconds: 200),
-              child:
-                  Container(
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(AppRadius.card),
-                          boxShadow: [
-                            BoxShadow(
-                              color: widget.enabled
-                                  ? AppColors.actionPrimary.withValues(
-                                      alpha: 0.4,
-                                    )
-                                  : Colors.black.withValues(alpha: 0.2),
-                              blurRadius: _isHovered && widget.enabled ? 12 : 4,
-                              offset: const Offset(0, 2),
-                            ),
-                          ],
-                        ),
-                        child: PlayingCardWidget(
-                          data: PlayingCardViewData(
-                            card: widget.card!,
-                            selected: false,
-                            faceUp: widget.enabled,
+    return SmoothEntrance(
+      delayFraction: 0.15,
+      offset: const Offset(0, -8),
+      child: Tooltip(
+        message: widget.enabled
+            ? 'Hidden Joker unlocked'
+            : 'Unlock with a 4-of-a-kind set',
+        child: MouseRegion(
+          onEnter: (_) => setState(() => _isHovered = true),
+          onExit: (_) => setState(() => _isHovered = false),
+          child: AnimatedPressScale(
+            child: GestureDetector(
+              onTap: widget.onTap,
+              child: AnimatedOpacity(
+                opacity: widget.enabled ? 1.0 : 0.65,
+                duration: AppMotion.fast,
+                child: AnimatedScale(
+                  scale: _isHovered && widget.enabled ? 1.06 : 1.0,
+                  duration: AppMotion.fast,
+                  curve: AppMotion.standardCurve,
+                  child: AnimatedSwitcher(
+                    duration: AppMotion.standard,
+                    switchInCurve: Curves.easeOutBack,
+                    child: Container(
+                      key: ValueKey('${widget.card!.id}_${widget.enabled}'),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(AppRadius.card),
+                        boxShadow: [
+                          BoxShadow(
+                            color: widget.enabled
+                                ? AppColors.actionPrimary.withValues(alpha: 0.45)
+                                : AppColors.cardShadow,
+                            blurRadius: widget.enabled ? 12 : 4,
+                            offset: const Offset(0, 2),
                           ),
-                        ),
-                      )
-                      .animate(delay: const Duration(milliseconds: 1200))
-                      .slide(
-                        curve: Curves.easeOut,
-                        begin: isMobile ? const Offset(0.5, -1.2) : const Offset(-1.7, 0),
-                        end: const Offset(0, 0),
-                        duration: const Duration(milliseconds: 1300),
+                        ],
                       ),
+                      child: PlayingCardWidget(
+                        data: PlayingCardViewData(
+                          card: widget.card!,
+                          selected: false,
+                          faceUp: widget.enabled,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
             ),
           ),
         ),

@@ -1,5 +1,6 @@
 import 'dart:ui';
 
+import 'package:card_game/core/theme/app_colors.dart';
 import 'package:card_game/core/theme/card_dimensions.dart';
 import 'package:card_game/features/offline/presentation/widgets/cards/card_back.dart';
 import 'package:card_game/features/online/room/controllers/online_game_controller.dart';
@@ -28,7 +29,6 @@ class _CardAnimationOverlayState extends State<CardAnimationOverlay>
   Offset? end;
   Offset? control;
 
-  // Which flight is currently being shown, so build() knows how to render it
   CardFlight? _activeFlight;
 
   @override
@@ -37,7 +37,7 @@ class _CardAnimationOverlayState extends State<CardAnimationOverlay>
 
     animationController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 1500),
+      duration: const Duration(milliseconds: 520),
     );
 
     animation = CurvedAnimation(
@@ -51,28 +51,25 @@ class _CardAnimationOverlayState extends State<CardAnimationOverlay>
     });
   }
 
-  Offset _center(GlobalKey key) {
-    final box = key.currentContext!.findRenderObject() as RenderBox;
-    return box.localToGlobal(box.size.center(Offset.zero));
+  Offset? _center(GlobalKey key) {
+    final renderObject = key.currentContext?.findRenderObject();
+    if (renderObject is! RenderBox || !renderObject.hasSize) return null;
+    return renderObject.localToGlobal(renderObject.size.center(Offset.zero));
   }
 
-  /// New cards land at the end of the hand fan (right side), not the
-  /// center of the whole hand widget - so target a point near the right
-  /// edge instead of dead center. Tweak `widthFraction`/`heightFraction`
-  /// to match where your fan actually lands visually.
-  Offset _handTarget(GlobalKey key) {
-    final box = key.currentContext!.findRenderObject() as RenderBox;
-    final size = box.size;
+  Offset? _handTarget(GlobalKey key) {
+    final renderObject = key.currentContext?.findRenderObject();
+    if (renderObject is! RenderBox || !renderObject.hasSize) return null;
+    final size = renderObject.size;
 
-    const widthFraction = 0.68; // how far right, 1.0 = far edge
-    const heightFraction =
-        -0.5; // vertical anchor within the hand box (0 = top, 1 = bottom)
+    const widthFraction = 0.68;
+    const heightFraction = -0.5;
 
     final local = Offset(
       size.width * widthFraction,
       size.height * heightFraction,
     );
-    return box.localToGlobal(local);
+    return renderObject.localToGlobal(local);
   }
 
   Future<void> _prepareAnimation(CardFlight flight) async {
@@ -90,20 +87,24 @@ class _CardAnimationOverlayState extends State<CardAnimationOverlay>
     }
 
     end = _handTarget(controller.handKey);
+    if (start == null || end == null) {
+      controller.cardFlight.value = null;
+      return;
+    }
 
-    // Arc peak should sit at the horizontal MIDPOINT between start and end,
-    // not their sum - that's what was throwing the curve off before.
     final double midX = (start!.dx + end!.dx) / 2;
-    const double arcHeight = 120;
+    const double arcHeight = 100;
     control = Offset(
       midX,
       (start!.dy < end!.dy ? start!.dy : end!.dy) - arcHeight,
     );
 
     _activeFlight = flight;
+    if (!mounted) return;
     setState(() {});
 
     await animationController.forward();
+    if (!mounted) return;
 
     animationController.reset();
     _activeFlight = null;
@@ -141,7 +142,7 @@ class _CardAnimationOverlayState extends State<CardAnimationOverlay>
             _activeFlight!.type == CardAnimationType.drawFromDeck;
 
         final cardWidget = Material(
-          color: Colors.transparent,
+          color: AppColors.transparent,
           elevation: 12,
           child: SizedBox(
             height: CardDimensions.height(context),
@@ -164,7 +165,6 @@ class _CardAnimationOverlayState extends State<CardAnimationOverlay>
               final offset = _bezier(animation.value);
               final rotation = lerpDouble(.20, 0, animation.value)!;
               final scale = lerpDouble(.92, 1, animation.value)!;
-              // Quick fade-in so the card doesn't pop in abruptly at the start.
               final opacity = Curves.easeOut.transform(
                 (animation.value / 0.25).clamp(0.0, 1.0),
               );

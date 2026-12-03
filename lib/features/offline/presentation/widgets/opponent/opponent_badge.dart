@@ -1,3 +1,4 @@
+import 'package:card_game/core/theme/app_colors.dart';
 import 'package:flutter/material.dart';
 
 class OpponentBadge extends StatelessWidget {
@@ -17,7 +18,7 @@ class OpponentBadge extends StatelessWidget {
       child: Text(
         text,
         style: const TextStyle(
-          color: Colors.white,
+          color: AppColors.textPrimary,
           fontSize: 10,
           fontWeight: FontWeight.bold,
         ),

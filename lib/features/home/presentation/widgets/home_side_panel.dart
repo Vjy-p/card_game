@@ -1,5 +1,6 @@
 import 'package:card_game/core/theme/app_colors.dart';
 import 'package:card_game/core/theme/app_spacing.dart';
+import 'package:card_game/core/widgets/smooth_animations.dart';
 import 'package:flutter/material.dart';
 
 class HomeSidePanel extends StatelessWidget {
@@ -18,7 +19,9 @@ class HomeSidePanel extends StatelessWidget {
           ),
         ),
         const SizedBox(height: AppSpacing.sm),
-        Card(
+        SmoothEntrance(
+          delayFraction: 0.25,
+          child: Card(
           child: Padding(
             padding: const EdgeInsets.all(AppSpacing.lg),
             child: Column(
@@ -26,13 +29,59 @@ class HomeSidePanel extends StatelessWidget {
               children: [
                 const Icon(
                   Icons.style_rounded,
-                  color: AppColors.actionPrimary,
+                  color: AppColors.actionAccentLight,
                   size: 32,
                 ),
                 const SizedBox(height: AppSpacing.md),
                 Text(
                   'Build 3 + 3 + 3 + 4',
                   style: Theme.of(context).textTheme.titleLarge,
+                ),
+                const SizedBox(height: AppSpacing.md),
+                Row(
+                  children: [
+                    for (var i = 0; i < 4; i++) ...[
+                      if (i > 0)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: AppSpacing.xs,
+                          ),
+                          child: Text(
+                            '+',
+                            style: Theme.of(context).textTheme.titleMedium
+                                ?.copyWith(color: AppColors.textMuted),
+                          ),
+                        ),
+                      Expanded(
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            vertical: AppSpacing.sm,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppColors.surfaceElevated,
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Column(
+                            children: [
+                              Text(
+                                i == 3 ? '4' : '3',
+                                style: Theme.of(context).textTheme.titleLarge
+                                    ?.copyWith(
+                                      color: AppColors.actionAccentLight,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                              ),
+                              Text(
+                                'cards',
+                                style: Theme.of(context).textTheme.labelSmall
+                                    ?.copyWith(color: AppColors.textSecondary),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
                 ),
                 const SizedBox(height: AppSpacing.sm),
                 Text(
@@ -50,6 +99,7 @@ class HomeSidePanel extends StatelessWidget {
               ],
             ),
           ),
+        ),
         ),
         // const SizedBox(height: AppSpacing.lg),
         // Card(

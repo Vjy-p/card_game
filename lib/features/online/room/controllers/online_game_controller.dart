@@ -17,7 +17,18 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 class OnlineGameController extends BaseController {
-  OnlineGameController(this.roomId, this.myPlayerId, this.snapshotString) {
+  OnlineGameController(
+    this.roomId,
+    this.myPlayerId,
+    this.snapshotString, {
+    OnlineGameService? service,
+    AdsController? adsController,
+  }) : _service =
+           service ??
+           (Get.isRegistered<OnlineGameService>()
+               ? Get.find<OnlineGameService>()
+               : Get.put(OnlineGameService())),
+       adsController = adsController ?? Get.find<AdsController>() {
     snapshot = RoomLobbySnapshot.fromRawJson(snapshotString).obs;
   }
   final String roomId;
@@ -30,9 +41,9 @@ class OnlineGameController extends BaseController {
     duration: const Duration(seconds: 5),
   );
 
-  final adsController = Get.find<AdsController>();
+  final AdsController adsController;
 
-  final OnlineGameService _service = Get.put(OnlineGameService());
+  final OnlineGameService _service;
 
   final myHand = <CardModel>[].obs;
 
@@ -56,12 +67,22 @@ class OnlineGameController extends BaseController {
   // List<RoomLobbyPlayer> get players => snapshot.value.players;
 
   String? get currentPlayerInternalId =>
-      roomState['current_player_id'].toString();
+      roomState['current_player_id']?.toString();
 
   bool get isMyTurn => currentPlayerInternalId == snapshot.value.localPlayerId;
 
   // 3. Get the phase (must_draw or must_discard)
   String get turnPhase => roomState['turn_phase'] ?? 'waiting';
+
+  bool get canDraw => isMyTurn && turnPhase == 'must_draw' && !gameEnded;
+
+  bool get canDiscard =>
+      isMyTurn &&
+      turnPhase == 'must_discard' &&
+      selectedCard.value != null &&
+      !gameEnded;
+
+  bool _navigatedToRankings = false;
 
   // 4. Find the name of the player who is currently active
   String get activePlayerName {
@@ -142,7 +163,8 @@ class OnlineGameController extends BaseController {
         if (room['game_status'] == 'finished') {
           rankings.value = await _service.watchRankings(roomId);
 
-          if (rankings.isNotEmpty) {
+          if (rankings.isNotEmpty && !_navigatedToRankings) {
+            _navigatedToRankings = true;
             AppRoute.onlineRanking.go();
           }
           adsController.showInterstitialAd();
@@ -216,12 +238,17 @@ class OnlineGameController extends BaseController {
   }
 
   void selectCard({required CardModel card}) {
-    selectedCard.value = card;
+    if (selectedCard.value?.id == card.id) {
+      selectedCard.value = null;
+    } else {
+      selectedCard.value = card;
+    }
   }
 
   Future<void> pickOpenCard({required CardModel card}) async {
-    if (!isMyTurn || turnPhase != 'must_draw') {
-      Get.snackbar('Notice', 'It is not your turn to draw.');
+    if (isLoading.value) return;
+    if (!canDraw) {
+      customToast(message: 'It is not your turn to draw.');
       return;
     }
 
@@ -239,11 +266,17 @@ class OnlineGameController extends BaseController {
   }
 
   Future<void> discardCard({required String cardId}) async {
+    if (isLoading.value) return;
+    if (!isMyTurn || turnPhase != 'must_discard') {
+      customToast(message: 'Draw a card before discarding.');
+      return;
+    }
     if (myHand.length < 14 || fourthCard.any((e) => e.id == cardId)) {
       selectedCard.value = null;
       customToast(message: "You can't discard!");
       return;
     }
+    selectedCard.value = null;
     await execute(() => _service.discardCard(roomId: roomId, cardId: cardId));
   }
 
@@ -266,9 +299,9 @@ class OnlineGameController extends BaseController {
   }
 
   Future<void> drawFromDeck() async {
-    // Basic local check to prevent unnecessary network calls
-    if (!isMyTurn || turnPhase != 'must_draw') {
-      Get.snackbar('Notice', 'It is not your turn to draw.');
+    if (isLoading.value) return;
+    if (!canDraw) {
+      customToast(message: 'It is not your turn to draw.');
       return;
     }
 
@@ -357,13 +390,14 @@ class OnlineGameController extends BaseController {
     allCards.clear();
     rankings.clear();
     fourthCard.clear();
-    joker = Rx<CardModel?>(null);
-    selectedCard = Rx<CardModel?>(null);
-    openCard = Rx<CardModel?>(null);
+    joker.value = null;
+    selectedCard.value = null;
+    openCard.value = null;
     discardPile.clear();
-    snapshot;
     roomState.value = {};
-    jokerUnlocked.value;
+    jokerUnlocked.value = false;
+    isWinner.value = false;
+    _navigatedToRankings = false;
     Get.find<RoomController>().clearData();
   }
 }

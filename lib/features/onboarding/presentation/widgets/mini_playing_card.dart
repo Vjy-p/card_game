@@ -28,25 +28,53 @@ class MiniPlayingCard extends StatelessWidget {
         height: width * 1.42,
         padding: EdgeInsets.all(width * 0.1),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: AppColors.cardSurface,
           borderRadius: BorderRadius.circular(AppRadius.card),
           border: Border.all(
-            color: highlighted ? AppColors.actionPrimary : Colors.white24,
+            color: highlighted
+                ? AppColors.actionPrimary
+                : AppColors.cardBackBorder,
             width: highlighted ? 3 : 1,
           ),
           boxShadow: const [
-            BoxShadow(color: Color(0x33000000), blurRadius: 16, offset: Offset(0, 8)),
+            BoxShadow(
+              color: AppColors.cardShadow,
+              blurRadius: 16,
+              offset: Offset(0, 8),
+            ),
           ],
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(rank, style: TextStyle(color: suitColor, fontSize: width * 0.27, fontWeight: FontWeight.w800, height: 1)),
-            Text(suit, style: TextStyle(color: suitColor, fontSize: width * 0.25, height: 1)),
+            Text(
+              rank,
+              style: TextStyle(
+                color: suitColor,
+                fontSize: width * 0.27,
+                fontWeight: FontWeight.w800,
+                height: 1,
+              ),
+            ),
+            Text(
+              suit,
+              style: TextStyle(
+                color: suitColor,
+                fontSize: width * 0.25,
+                height: 1,
+              ),
+            ),
             const Spacer(),
             Align(
               alignment: Alignment.bottomRight,
-              child: Text(suit, style: TextStyle(color: suitColor, fontSize: width * 0.35, height: 1)),
+              child: Text(
+                suit,
+                style: TextStyle(
+                  color: suitColor,
+                  fontSize: width * 0.35,
+                  height: 1,
+                ),
+              ),
             ),
           ],
         ),

@@ -11,7 +11,9 @@ class AdsController extends GetxController {
 
   @override
   void onInit() {
-    loadInterstitialAd();
+    if (!Get.testMode) {
+      loadInterstitialAd();
+    }
     super.onInit();
   }
 

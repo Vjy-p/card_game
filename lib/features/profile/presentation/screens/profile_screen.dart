@@ -1,5 +1,7 @@
 import 'package:card_game/core/theme/app_colors.dart';
+import 'package:card_game/core/theme/app_radius.dart';
 import 'package:card_game/core/theme/app_spacing.dart';
+import 'package:card_game/core/widgets/smooth_animations.dart';
 import 'package:card_game/features/authentication/controllers/authentication_controller.dart';
 import 'package:card_game/features/profile/controllers/profile_controller.dart';
 import 'package:card_game/features/profile/presentation/widgets/profile_row_widget.dart';
@@ -23,21 +25,19 @@ class ProfileScreen extends StatelessWidget {
             title: const Text('Profile'),
             actions: [
               IconButton(
-                onPressed: () {
-                  openLogOutAlertBox();
-                },
+                tooltip: 'Logout',
+                onPressed: openLogOutAlertBox,
                 icon: const Icon(Icons.logout, size: 20),
               ),
               IconButton(
-                onPressed: () {
-                  openDeleteAlertBox();
-                },
+                tooltip: 'Delete account',
+                onPressed: openDeleteAlertBox,
                 icon: const Icon(Icons.delete_outline_rounded, size: 20),
               ),
             ],
           ),
           body: controller.isLoading
-              ? const Center(child: CircularProgressIndicator())
+              ? const Center(child: CustomLoading())
               : controller.error
               ? Center(
                   child: Column(
@@ -47,9 +47,7 @@ class ProfileScreen extends StatelessWidget {
                     children: [
                       const Text('Something went wrong'),
                       FilledButton.icon(
-                        onPressed: () {
-                          controller.getUserDetails();
-                        },
+                        onPressed: controller.getUserDetails,
                         label: const Text('Retry'),
                         icon: const Icon(Icons.restore),
                       ),
@@ -67,13 +65,17 @@ class ProfileScreen extends StatelessWidget {
                     child: Container(
                       constraints: const BoxConstraints(maxWidth: 800),
                       child: Column(
-                        spacing: AppSpacing.lg,
+                        spacing: AppSpacing.md,
                         crossAxisAlignment: CrossAxisAlignment.center,
                         mainAxisAlignment: MainAxisAlignment.start,
                         children: [
-                          ProfileWidget(
-                            name: controller.userDetails?.displayName ?? '',
-                            profilePath: controller.userDetails?.photoUrl ?? '',
+                          SmoothEntrance(
+                            offset: const Offset(0, 10),
+                            child: ProfileWidget(
+                              name: controller.userDetails?.displayName ?? '',
+                              profilePath:
+                                  controller.userDetails?.photoUrl ?? '',
+                            ),
                           ),
                           ProfileRowWidget(
                             label: 'Email',
@@ -120,12 +122,6 @@ class ProfileScreen extends StatelessWidget {
                                     ?.toString() ??
                                 '',
                           ),
-                          // ProfileRowWidget(
-                          //   label: 'Total Points',
-                          //   value:
-                          //       controller.userDetails?.totalPoints?.toString() ??
-                          //       '',
-                          // ),
                           ProfileRowWidget(
                             label: 'Win Streak',
                             value:
@@ -151,56 +147,59 @@ class ProfileScreen extends StatelessWidget {
   }
 
   Future openLogOutAlertBox() {
-    final AuthenticationController authenticationController = Get.put(
-      AuthenticationController(),
-    );
+    final AuthenticationController authenticationController =
+        Get.isRegistered<AuthenticationController>()
+        ? Get.find<AuthenticationController>()
+        : Get.put(AuthenticationController());
     return Get.dialog(
       Dialog(
-        child: Container(
-          height: Get.height * 0.3,
-          width: Get.width,
-          decoration: BoxDecoration(
-            color: AppColors.actionPrimaryForeground,
-            borderRadius: BorderRadius.circular(16),
-          ),
-          alignment: Alignment.center,
-          child: Column(
-            // mainAxisSize: MainAxisSize.min,
-            spacing: 10,
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
-            children: [
-              const Text('Are you sure to Logout?', style: TextStyle(fontSize: 18)),
-              Row(
-                spacing: 20,
-                crossAxisAlignment: CrossAxisAlignment.center,
-                mainAxisAlignment: MainAxisAlignment.center,
+        backgroundColor: AppColors.backgroundSecondary,
+        insetPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.card),
+        ),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 420),
+          child: Padding(
+            padding: const EdgeInsets.all(AppSpacing.lg),
+            child: Obx(() {
+              final loading = authenticationController.isButtonLoading.value;
+              return Column(
+                mainAxisSize: MainAxisSize.min,
+                spacing: AppSpacing.xl,
                 children: [
-                  FilledButton.icon(
-                    onPressed: authenticationController.isButtonLoading.value
-                        ? null
-                        : () {
-                            Get.back();
-                          },
-                    icon: const Icon(Icons.arrow_back),
-                    label: const Text('Cancel'),
+                  const Text(
+                    'Are you sure you want to logout?',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                   ),
-                  Obx(() {
-                    return FilledButton.icon(
-                      iconAlignment: IconAlignment.end,
-                      onPressed: authenticationController.isButtonLoading.value
-                          ? null
-                          : () {
-                              authenticationController.logout();
-                            },
-                      icon: const Icon(Icons.logout),
-                      label: authenticationController.isButtonLoading.value
-                          ? const CustomLoading()
-                          : const Text('Logout'),
-                    );
-                  }),
+                  Row(
+                    spacing: AppSpacing.md,
+                    children: [
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: loading ? null : () => Get.back(),
+                          icon: const Icon(Icons.arrow_back),
+                          label: const Text('Cancel'),
+                        ),
+                      ),
+                      Expanded(
+                        child: FilledButton.icon(
+                          iconAlignment: IconAlignment.end,
+                          onPressed: loading
+                              ? null
+                              : authenticationController.logout,
+                          icon: const Icon(Icons.logout),
+                          label: loading
+                              ? const CustomLoading(dimension: 18)
+                              : const Text('Logout'),
+                        ),
+                      ),
+                    ],
+                  ),
                 ],
-              ),
-            ],
+              );
+            }),
           ),
         ),
       ),
@@ -208,55 +207,58 @@ class ProfileScreen extends StatelessWidget {
   }
 
   Future openDeleteAlertBox() {
-    final AuthenticationController authenticationController = Get.put(
-      AuthenticationController(),
-    );
+    final AuthenticationController authenticationController =
+        Get.isRegistered<AuthenticationController>()
+        ? Get.find<AuthenticationController>()
+        : Get.put(AuthenticationController());
     return Get.dialog(
       Dialog(
-        child: Container(
-          height: Get.height * 0.3,
-          width: Get.width,
-          decoration: BoxDecoration(
-            color: AppColors.actionPrimaryForeground,
-            borderRadius: BorderRadius.circular(16),
-          ),
-          alignment: Alignment.center,
-          child: Column(
-            // mainAxisSize: MainAxisSize.min,
-            spacing: 10,
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
-            children: [
-              const Text('Delete Account ?', style: TextStyle(fontSize: 18)),
-              Row(
-                spacing: 20,
-                crossAxisAlignment: CrossAxisAlignment.center,
-                mainAxisAlignment: MainAxisAlignment.center,
+        backgroundColor: AppColors.backgroundSecondary,
+        insetPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.card),
+        ),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 420),
+          child: Padding(
+            padding: const EdgeInsets.all(AppSpacing.lg),
+            child: Obx(() {
+              final loading = authenticationController.isButtonLoading.value;
+              return Column(
+                mainAxisSize: MainAxisSize.min,
+                spacing: AppSpacing.xl,
                 children: [
-                  FilledButton.icon(
-                    onPressed: authenticationController.isButtonLoading.value
-                        ? null
-                        : () {
-                            Get.back();
-                          },
-                    icon: const Icon(Icons.arrow_back),
-                    label: const Text('Cancel'),
+                  const Text(
+                    'Delete Account?',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                   ),
-                  Obx(() {
-                    return FilledButton.icon(
-                      onPressed: authenticationController.isButtonLoading.value
-                          ? null
-                          : () {
-                              authenticationController.deleteAccount();
-                            },
-                      icon: const Icon(Icons.delete),
-                      label: authenticationController.isButtonLoading.value
-                          ? const CustomLoading()
-                          : const Text('Delete'),
-                    );
-                  }),
+                  Row(
+                    spacing: AppSpacing.md,
+                    children: [
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: loading ? null : () => Get.back(),
+                          icon: const Icon(Icons.arrow_back),
+                          label: const Text('Cancel'),
+                        ),
+                      ),
+                      Expanded(
+                        child: FilledButton.icon(
+                          onPressed: loading
+                              ? null
+                              : authenticationController.deleteAccount,
+                          icon: const Icon(Icons.delete),
+                          label: loading
+                              ? const CustomLoading(dimension: 18)
+                              : const Text('Delete'),
+                        ),
+                      ),
+                    ],
+                  ),
                 ],
-              ),
-            ],
+              );
+            }),
           ),
         ),
       ),

@@ -1,0 +1,180 @@
+import 'package:card_game/core/services/common_services.dart';
+import 'package:card_game/core/theme/app_theme.dart';
+import 'package:card_game/features/online/lobby/presentation/screens/guest_lobby_screen.dart';
+import 'package:card_game/features/online/lobby/presentation/screens/host_lobby_screen.dart';
+import 'package:card_game/features/online/public_rooms/presentation/screens/public_matchmaking_screen.dart';
+import 'package:card_game/features/online/room/controllers/room_controller.dart';
+import 'package:card_game/features/online/room/models/online_table_entities.dart';
+import 'package:card_game/features/online/room/models/room_lobby_snapshot.dart';
+import 'package:card_game/features/online/room/repositories/supabase_room_repository.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:get/get.dart';
+
+class _FakeLobbyRepo extends Fake implements SupabaseRoomRepository {
+  List<PublicTableSummary> tablesToReturn = const [];
+  bool throwOnPublicTables = false;
+
+  @override
+  Future<List<PublicTableSummary>> getPublicTables({int limit = 20}) async {
+    if (throwOnPublicTables) throw Exception('network error');
+    return tablesToReturn;
+  }
+
+  @override
+  Future<void> leaveLobby({
+    required String roomId,
+    required int expectedRevision,
+  }) async {}
+}
+
+RoomLobbySnapshot _sampleLobby({
+  int playerCount = 2,
+  bool asHost = true,
+}) {
+  final players = List.generate(
+    playerCount,
+    (i) => RoomLobbyPlayer(
+      playerId: 'p_${i + 1}',
+      displayName: 'Player ${i + 1}',
+      seatIndex: i,
+      isHost: i == 0,
+      isConnected: true,
+      isReady: true,
+    ),
+  );
+  return RoomLobbySnapshot(
+    roomId: 'room_1',
+    roomName: 'Sapphire Lounge',
+    joinCode: 'XYZ789',
+    status: 'waiting',
+    revision: 1,
+    players: players,
+    localPlayerId: asHost ? 'p_1' : 'p_2',
+    hostPlayer: players.first,
+    maxPlayers: playerCount > 4 ? playerCount : 4,
+  );
+}
+
+void main() {
+  late _FakeLobbyRepo repo;
+
+  setUp(() {
+    Get.testMode = true;
+    CommonServices.setMockStorage({'userName': 'Jordan'});
+    repo = _FakeLobbyRepo();
+  });
+
+  tearDown(() {
+    CommonServices.setMockStorage();
+    Get.reset();
+  });
+
+  testWidgets('PublicMatchmakingScreen shows empty card then loaded tables', (
+    tester,
+  ) async {
+    Get.put(RoomController(repo));
+
+    await tester.pumpWidget(
+      GetMaterialApp(
+        theme: AppTheme.dark,
+        home: const PublicMatchmakingScreen(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Jordan'), findsOneWidget);
+    expect(
+      find.text(
+        'No open public tables right now. Host one or use Quick Match!',
+      ),
+      findsOneWidget,
+    );
+
+    repo.tablesToReturn = const [
+      PublicTableSummary(
+        roomId: 'r1',
+        tableName: 'VIP Table',
+        playerCount: 2,
+        maxPlayers: 4,
+        createdAt: null,
+      ),
+    ];
+    await tester.tap(find.byIcon(Icons.refresh_rounded));
+    await tester.pumpAndSettle();
+
+    expect(find.text('VIP Table'), findsOneWidget);
+    expect(find.text('2 / 4 players'), findsOneWidget);
+  });
+
+  testWidgets('PublicMatchmakingScreen shows retry card when fetch fails', (
+    tester,
+  ) async {
+    repo.throwOnPublicTables = true;
+    Get.put(RoomController(repo));
+
+    await tester.pumpWidget(
+      GetMaterialApp(
+        theme: AppTheme.dark,
+        home: const PublicMatchmakingScreen(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Could not load public tables.'), findsOneWidget);
+    expect(find.text('Retry'), findsOneWidget);
+  });
+
+  testWidgets('HostLobbyScreen renders join code, 5th player chip, and enabled START GAME', (
+    tester,
+  ) async {
+    final controller = Get.put(RoomController(repo));
+    controller.snapshot.value = _sampleLobby(playerCount: 5, asHost: true);
+
+    await tester.pumpWidget(
+      GetMaterialApp(
+        theme: AppTheme.dark,
+        home: const HostLobbyScreen(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Sapphire Lounge'), findsOneWidget);
+    expect(find.text('XYZ789'), findsOneWidget);
+    expect(find.text('Player 5'), findsOneWidget);
+    expect(find.text('Players: 5/5'), findsOneWidget);
+
+    final startButton = tester.widget<FilledButton>(
+      find.ancestor(
+        of: find.text('START GAME'),
+        matching: find.byType(FilledButton),
+      ),
+    );
+    expect(startButton.enabled, isTrue);
+  });
+
+  testWidgets('GuestLobbyScreen shows players and prompts confirmation on Leave Room', (
+    tester,
+  ) async {
+    final controller = Get.put(RoomController(repo));
+    controller.snapshot.value = _sampleLobby(playerCount: 2, asHost: false);
+
+    await tester.pumpWidget(
+      GetMaterialApp(
+        theme: AppTheme.dark,
+        home: const GuestLobbyScreen(),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 500));
+
+    expect(find.text('Sapphire Lounge'), findsOneWidget);
+    expect(find.text('Player 1'), findsOneWidget);
+    expect(find.text('Player 2'), findsOneWidget);
+
+    await tester.tap(find.text('Leave Room'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 200));
+
+    expect(find.text('Are you sure you want to leave this room?'), findsOneWidget);
+  });
+}

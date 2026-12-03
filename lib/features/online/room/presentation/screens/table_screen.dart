@@ -27,7 +27,8 @@ class TableScreen extends GetView<OnlineGameController> {
         if (didPop) return;
         final bool isExit = await openExitDialog();
         if (isExit) {
-          Get.back();
+          controller.clearData();
+          AppRoute.home.offAll();
         }
       },
       child: Scaffold(
@@ -41,7 +42,8 @@ class TableScreen extends GetView<OnlineGameController> {
             onTap: () async {
               final bool isExit = await openExitDialog();
               if (isExit) {
-                Get.back();
+                controller.clearData();
+                AppRoute.home.offAll();
               }
             },
           ),
@@ -178,14 +180,11 @@ class TableScreen extends GetView<OnlineGameController> {
                   ),
                   Expanded(
                     child: ActionButton(
-                      onPressed: () async {
-                        controller.clearData();
-                        // Get.back(result: true);
-                        AppRoute.home.offAll();
-                        // controller.restart();
+                      onPressed: () {
+                        Get.back(result: true);
                       },
                       label: 'Exit',
-                      icon: const Icon(Icons.restart_alt, size: 18),
+                      icon: const Icon(Icons.exit_to_app_rounded, size: 18),
                     ),
                   ),
                 ],

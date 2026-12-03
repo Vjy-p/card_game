@@ -1,3 +1,4 @@
+import 'package:card_game/core/theme/app_colors.dart';
 import 'package:card_game/features/offline/presentation/widgets/cards/card_back.dart';
 import 'package:flutter/material.dart';
 
@@ -33,7 +34,9 @@ class DealingCardAnimate extends StatelessWidget {
           height: 60,
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(4),
-            boxShadow: const [BoxShadow(blurRadius: 4, color: Colors.black26)],
+            boxShadow: const [
+              BoxShadow(blurRadius: 4, color: AppColors.cardShadow),
+            ],
           ),
           child: const CardBack(),
         ),

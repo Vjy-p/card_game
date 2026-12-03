@@ -1,9 +1,8 @@
-import 'dart:developer';
-
 import 'package:card_game/core/router/app_route.dart';
 import 'package:card_game/core/theme/app_colors.dart';
 import 'package:card_game/core/theme/app_radius.dart';
 import 'package:card_game/core/theme/app_spacing.dart';
+import 'package:card_game/core/widgets/smooth_animations.dart';
 import 'package:card_game/features/ads/presentation/widgets/banner_ad_widget.dart';
 import 'package:card_game/features/home/controllers/home_controller.dart';
 import 'package:card_game/features/home/models/home_state.dart';
@@ -16,7 +15,7 @@ import 'package:card_game/features/offline/engine/game_engine.dart';
 import 'package:card_game/features/offline/presentation/widgets/user/action_bar/action_button.dart';
 import 'package:card_game/features/online/create_table/controller/create_table_controller.dart';
 import 'package:card_game/features/online/room/controllers/join_table_controller.dart';
-import 'package:card_game/utils/custom_toast.dart';
+import 'package:card_game/features/online/room/controllers/room_controller.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
@@ -26,13 +25,15 @@ class HomeScreen extends StatelessWidget {
   final controller = Get.find<HomeController>();
 
   void _handleAction(HomePrimaryAction action) {
+    if (controller.isBusy) return;
     controller.beginAction(action);
-    log('action $action');
     if (!Get.isRegistered<GameAnimationController>()) {
       Get.lazyPut(() => GameAnimationController());
     }
     if (!Get.isRegistered<AIController>()) {
-      Get.lazyPut(() => AIController(engine: GameEngine(config: const GameConfig())));
+      Get.lazyPut(
+        () => AIController(engine: GameEngine(config: const GameConfig())),
+      );
     }
 
     if (action == HomePrimaryAction.playOffline) {
@@ -67,17 +68,6 @@ class HomeScreen extends StatelessWidget {
       AppRoute.joinTable.go();
       return;
     }
-
-    final message = switch (action) {
-      HomePrimaryAction.playOffline => '',
-      HomePrimaryAction.playOnline => '',
-      HomePrimaryAction.createTable => '',
-      HomePrimaryAction.joinTable => '',
-    };
-
-    customToast(message: message);
-
-    controller.completeAction();
   }
 
   @override
@@ -107,137 +97,168 @@ class HomeScreen extends StatelessWidget {
                     sliver: SliverToBoxAdapter(
                       child: ConstrainedBox(
                         constraints: const BoxConstraints(maxWidth: 1120),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
+                        child: Container(
+                          padding: const EdgeInsets.all(AppSpacing.lg),
+                          decoration: BoxDecoration(
+                            gradient: const LinearGradient(
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
+                              colors: [
+                                AppColors.surfacePrimary,
+                                AppColors.backgroundSecondary,
+                              ],
+                            ),
+                            borderRadius: BorderRadius.circular(AppRadius.lg),
+                            border: Border.all(color: AppColors.borderSubtle),
+                          ),
+                          child: Column(
+                            spacing: AppSpacing.xs,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                spacing: AppSpacing.xs,
+                                crossAxisAlignment: CrossAxisAlignment.center,
                                 children: [
-                                  Text(
-                                    'CARD GAME',
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .labelMedium
-                                        ?.copyWith(
-                                          color: AppColors.actionPrimary,
-                                          letterSpacing: 1.2,
-                                        ),
+                                  Expanded(
+                                    child: SmoothEntrance(
+                                      offset: const Offset(0, 8),
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            'CARD GAME',
+                                            style: Theme.of(context)
+                                                .textTheme
+                                                .labelMedium
+                                                ?.copyWith(
+                                                  color: AppColors
+                                                      .actionAccentLight,
+                                                  letterSpacing: 1.2,
+                                                ),
+                                          ),
+                                          const SizedBox(height: AppSpacing.xs),
+                                          Text(
+                                            'Your next game starts here',
+                                            style: Theme.of(
+                                              context,
+                                            ).textTheme.titleLarge,
+                                          ),
+                                        ],
+                                      ),
+                                    ),
                                   ),
-                                  const SizedBox(height: AppSpacing.xs),
-                                  Text(
-                                    'Ready for the next table?',
-                                    style: Theme.of(
-                                      context,
-                                    ).textTheme.headlineMedium,
+                                  IconButton.filledTonal(
+                                    tooltip: 'Profile',
+                                    iconSize: 32,
+                                    onPressed: () => AppRoute.profile.go(),
+                                    icon: const Icon(
+                                      Icons.person_outline_rounded,
+                                    ),
                                   ),
                                 ],
                               ),
-                            ),
-                            IconButton(
-                              style: const ButtonStyle(
-                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                                visualDensity: VisualDensity.compact,
-                                padding: WidgetStatePropertyAll(
-                                  EdgeInsets.zero,
-                                ),
+                              Text(
+                                'Play a quick round or invite your table.',
+                                style: Theme.of(context).textTheme.bodyMedium
+                                    ?.copyWith(color: AppColors.textSecondary),
                               ),
-                              tooltip: 'Profile',
-                              onPressed: () {
-                                AppRoute.profile.go();
-                              },
-                              icon: const Icon(
-                                Icons.person_outline_rounded,
-                                size: 24,
-                              ),
-                            ),
-                            // IconButton(
-                            //   style: ButtonStyle(
-                            //     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                            //     visualDensity: VisualDensity.compact,
-                            //     padding: WidgetStatePropertyAll(
-                            //       EdgeInsets.zero,
-                            //     ),
-                            //   ),
-                            //   tooltip: 'Payments',
-                            //   onPressed: () {
-                            //     AppRoute.payments.go();
-                            //   },
-                            //   icon: Icon(Icons.payments, size: 24),
-                            // ),
-                            // IconButton(
-                            //   tooltip: 'Settings',
-                            //   onPressed: null,
-                            //   icon: const Icon(Icons.settings_outlined),
-                            // ),
-                          ],
+                            ],
+                          ),
                         ),
                       ),
                     ),
                   ),
                   Obx(() {
-                    return controller.rejoinableSessions.isEmpty
-                        ? const SliverToBoxAdapter(child: SizedBox.shrink())
-                        : SliverPadding(
-                            padding: EdgeInsets.symmetric(
-                              horizontal: wide ? AppSpacing.xxl : AppSpacing.lg,
-                            ),
-                            sliver: SliverToBoxAdapter(
-                              child: Card(
-                                child: ListTile(
-                                  dense: true,
-                                  visualDensity: VisualDensity.comfortable,
-                                  leading: const Icon(
-                                    Icons.restore_rounded,
-                                    color: AppColors.actionPrimary,
-                                  ),
-                                  title: Text(
-                                    controller
-                                                .rejoinableSessions
-                                                .first
-                                                .status ==
-                                            'playing'
-                                        ? 'Resume ${controller.rejoinableSessions.first.tableName}'
-                                        : 'Return to ${controller.rejoinableSessions.first.tableName}',
-                                  ),
-                                  subtitle: Text(
-                                    controller
-                                                .rejoinableSessions
-                                                .first
-                                                .status ==
-                                            'playing'
-                                        ? 'Your active game is waiting.'
-                                        : 'Your lobby is still active.',
-                                  ),
-                                  trailing: const Icon(
-                                    Icons.chevron_right_rounded,
-                                  ),
-                                  onTap: () async {
-                                    final session =
-                                        controller.rejoinableSessions.first;
-                                    await controller.resumeRoom(session.roomId);
-                                    if (!context.mounted) return;
-                                    if (session.status == 'playing') {
-                                      AppRoute.gameTable.go(
-                                        pathParams: {'gameId': session.roomId},
-                                      );
-                                    } else {
-                                      session.isHost
-                                          ? AppRoute.hostLobby.go(
-                                              pathParams: {
-                                                'roomCode': session.roomId,
-                                              },
-                                            )
-                                          : AppRoute.guestLobby.go(
-                                              pathParams: {
-                                                'roomCode': session.roomId,
-                                              },
-                                            );
-                                    }
-                                  },
+                    if (controller.rejoinableSessions.isEmpty) {
+                      return const SliverToBoxAdapter(child: SizedBox.shrink());
+                    }
+                    final session = controller.rejoinableSessions.first;
+                    final isResuming =
+                        controller.resumingRoomId.value == session.roomId;
+                    return SliverPadding(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: wide ? AppSpacing.xxl : AppSpacing.sm,
+                      ),
+                      sliver: SliverToBoxAdapter(
+                        child: SmoothEntrance(
+                          delayFraction: 0.05,
+                          child: AnimatedPressScale(
+                            enabled: !isResuming,
+                            child: Card(
+                              child: ListTile(
+                                dense: true,
+                                visualDensity: VisualDensity.comfortable,
+                                leading: const Icon(
+                                  Icons.restore_rounded,
+                                  color: AppColors.actionAccentLight,
                                 ),
+                                title: Text(
+                                  session.status == 'playing'
+                                      ? 'Resume ${session.tableName}'
+                                      : 'Return to ${session.tableName}',
+                                ),
+                                subtitle: Text(
+                                  session.status == 'playing'
+                                      ? 'Your active game is waiting.'
+                                      : 'Your lobby is still active.',
+                                ),
+                                trailing: isResuming
+                                    ? const SizedBox.square(
+                                        dimension: 20,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                        ),
+                                      )
+                                    : const Icon(Icons.arrow_forward_rounded),
+                                onTap: isResuming
+                                    ? null
+                                    : () async {
+                                        final resumed = await controller
+                                            .resumeRoom(session.roomId);
+                                        if (!context.mounted) return;
+                                        if (!resumed) return;
+                                        if (session.status == 'playing') {
+                                          final snap =
+                                              Get.isRegistered<RoomController>()
+                                              ? Get.find<RoomController>()
+                                                    .snapshot
+                                                    .value
+                                              : null;
+                                          AppRoute.gameTable.go(
+                                            pathParams: {
+                                              'gameId': session.roomId,
+                                            },
+                                            queryParams: snap == null
+                                                ? null
+                                                : {
+                                                    'roomId': snap.roomId,
+                                                    'localPlayerId':
+                                                        snap.localPlayerId,
+                                                    'snapshotString': snap
+                                                        .toRawJson(),
+                                                  },
+                                          );
+                                        } else {
+                                          session.isHost
+                                              ? AppRoute.hostLobby.go(
+                                                  pathParams: {
+                                                    'roomCode': session.roomId,
+                                                  },
+                                                )
+                                              : AppRoute.guestLobby.go(
+                                                  pathParams: {
+                                                    'roomCode': session.roomId,
+                                                  },
+                                                );
+                                        }
+                                      },
                               ),
                             ),
-                          );
+                          ),
+                        ),
+                      ),
+                    );
                   }),
                   SliverToBoxAdapter(
                     child: Padding(

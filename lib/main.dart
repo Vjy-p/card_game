@@ -5,6 +5,7 @@ import 'dart:ui';
 import 'package:card_game/core/router/app_pages.dart';
 import 'package:card_game/core/router/bindings.dart';
 import 'package:card_game/core/router/web_route_helper.dart';
+import 'package:card_game/core/theme/app_motion.dart';
 import 'package:card_game/core/theme/app_theme.dart';
 import 'package:card_game/firebase_options.dart';
 import 'package:card_game/utils/constants/constants.dart';
@@ -78,6 +79,8 @@ class CardGameApp extends StatelessWidget {
       ),
       darkTheme: AppTheme.dark,
       themeMode: ThemeMode.dark,
+      defaultTransition: Transition.cupertino,
+      transitionDuration: AppMotion.standard,
       getPages: AppPages.routes,
       initialRoute: WebRouteHelper.getInitialRoute(),
       initialBinding: AppBinding(),

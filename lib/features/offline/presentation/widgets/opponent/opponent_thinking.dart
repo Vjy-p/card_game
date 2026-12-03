@@ -1,3 +1,4 @@
+import 'package:card_game/core/theme/app_colors.dart';
 import 'package:flutter/material.dart';
 
 class OpponentThinking extends StatelessWidget {
@@ -16,7 +17,7 @@ class OpponentThinking extends StatelessWidget {
       child: const Text(
         'Thinking...',
         style: TextStyle(
-          color: Colors.orangeAccent,
+          color: AppColors.gold,
           fontSize: 11,
           fontWeight: FontWeight.w600,
         ),
