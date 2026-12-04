@@ -27,6 +27,7 @@ class OnlineUserCardStack extends GetView<OnlineGameController> {
         return Obx(() {
           final myHand = controller.myHand;
           final selectedCardId = controller.selectedCard.value?.id;
+          final suppressedId = controller.suppressedHandCardId.value;
           final lockedCardIds = controller.fourthCard.map((c) => c.id).toSet();
           final count = myHand.length;
           final availableSpan = (availableWidth - cardWidth - 8).clamp(
@@ -57,6 +58,7 @@ class OnlineUserCardStack extends GetView<OnlineGameController> {
                   card: card,
                   isLocked: lockedCardIds.contains(card.id),
                   isSelected: selectedCardId == card.id,
+                  isSuppressed: suppressedId == card.id,
                   onTap: () => controller.selectCard(card: card),
                 );
               }),

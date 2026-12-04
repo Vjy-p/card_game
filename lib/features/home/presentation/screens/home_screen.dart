@@ -2,6 +2,7 @@ import 'package:card_game/core/router/app_route.dart';
 import 'package:card_game/core/theme/app_colors.dart';
 import 'package:card_game/core/theme/app_radius.dart';
 import 'package:card_game/core/theme/app_spacing.dart';
+import 'package:card_game/core/theme/app_theme.dart';
 import 'package:card_game/core/widgets/smooth_animations.dart';
 import 'package:card_game/features/ads/presentation/widgets/banner_ad_widget.dart';
 import 'package:card_game/features/home/controllers/home_controller.dart';
@@ -313,91 +314,78 @@ class HomeScreen extends StatelessWidget {
                       ),
                     ),
                   ),
-                  // SliverToBoxAdapter(child: const NativeAdWidget()),
-                  // SliverToBoxAdapter(
-                  //   child: RichText(
-                  //     textAlign: TextAlign.center,
-                  //     text: TextSpan(
-                  //       text: 'View ',
-                  //       style: TextStyle(
-                  //         fontSize: 12,
-                  //         color: AppColors.textMuted,
-                  //         letterSpacing: 0.12,
-                  //       ),
-                  //       children: [
-                  //         TextSpan(
-                  //           text: 'Terms',
-                  //           style: TextStyle(
-                  //             fontSize: 12,
-                  //             color: AppColors.textSecondary,
-                  //             decoration: TextDecoration.underline,
-                  //             letterSpacing: 0.12,
-                  //           ),
-                  //           recognizer: TapGestureRecognizer()
-                  //             ..onTap = () {
-                  //               AppRoute.terms.go();
-                  //             },
-                  //         ),
-                  //         TextSpan(
-                  //           text: ' & ',
-                  //           style: TextStyle(
-                  //             fontSize: 12,
-                  //             color: AppColors.textMuted,
-                  //             letterSpacing: 0.12,
-                  //           ),
-                  //         ),
-                  //         TextSpan(
-                  //           text: 'Privacy Policy.',
-                  //           style: TextStyle(
-                  //             fontSize: 12,
-                  //             color: AppColors.textSecondary,
-                  //             decoration: TextDecoration.underline,
-                  //             letterSpacing: 0.12,
-                  //           ),
-                  //           recognizer: TapGestureRecognizer()
-                  //             ..onTap = () {
-                  //               AppRoute.privacy.go();
-                  //               // AppRoute.delete.go();
-                  //             },
-                  //         ),
-                  //         TextSpan(
-                  //           text: ' & ',
-                  //           style: TextStyle(
-                  //             fontSize: 12,
-                  //             color: AppColors.textMuted,
-                  //             letterSpacing: 0.12,
-                  //           ),
-                  //         ),
-                  //         TextSpan(
-                  //           text: 'Delete',
-                  //           style: TextStyle(
-                  //             fontSize: 12,
-                  //             color: AppColors.textSecondary,
-                  //             decoration: TextDecoration.underline,
-                  //             letterSpacing: 0.12,
-                  //           ),
-                  //           recognizer: TapGestureRecognizer()
-                  //             ..onTap = () {
-                  //               AppRoute.delete.go();
-                  //             },
-                  //         ),
-                  //       ],
-                  //     ),
-                  //   ),
-                  // ),
-                  const SliverToBoxAdapter(
+                  SliverToBoxAdapter(
                     child: Padding(
-                      padding: EdgeInsets.symmetric(
+                      padding: const EdgeInsets.symmetric(
                         horizontal: AppSpacing.md,
                         vertical: AppSpacing.xs,
                       ),
-                      child: Text(
-                        '© 2026 Card Game. All rights reserved.',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          color: AppColors.textMuted,
-                          fontSize: 13,
-                        ),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        // spacing: AppSpacing.xs,
+                        children: [
+                          Wrap(
+                            alignment: WrapAlignment.center,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            // spacing: AppSpacing.sm,
+                            runSpacing: AppSpacing.xxs,
+                            children: [
+                              TextButton(
+                                style: TextButton.styleFrom(
+                                  visualDensity: VisualDensity.compact,
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: AppSpacing.sm,
+                                  ),
+                                ),
+                                onPressed: () => AppRoute.privacy.go(),
+                                child: Text(
+                                  'Privacy Policy',
+                                  style: Theme.of(context).textTheme.bodySmall
+                                      ?.copyWith(
+                                        color: AppColors.textMuted,
+                                        fontWeight: FontWeight.bold,
+                                        decoration: TextDecoration.underline,
+                                        decorationColor: AppColors.textMuted,
+                                      ),
+                                ),
+                              ),
+                              const Text(
+                                '•',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: AppColors.textMuted,
+                                ),
+                              ),
+                              TextButton(
+                                style: TextButton.styleFrom(
+                                  visualDensity: VisualDensity.compact,
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: AppSpacing.sm,
+                                  ),
+                                ),
+                                onPressed: () => AppRoute.terms.go(),
+                                child: Text(
+                                  'Terms & Conditions',
+                                  style: Theme.of(context).textTheme.bodySmall
+                                      ?.copyWith(
+                                        color: AppColors.textMuted,
+                                        fontWeight: FontWeight.bold,
+                                        decoration: TextDecoration.underline,
+                                        decorationColor: AppColors.textMuted,
+                                      ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const Text(
+                            '© 2026 Card Game. All rights reserved.',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              color: AppColors.textMuted,
+                              fontSize: 13,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ),
@@ -415,6 +403,7 @@ class HomeScreen extends StatelessWidget {
       Dialog(
         backgroundColor: AppColors.backgroundSecondary,
         insetPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+        constraints: AppTheme.dialogConstraints(),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadiusGeometry.circular(AppRadius.card),
         ),

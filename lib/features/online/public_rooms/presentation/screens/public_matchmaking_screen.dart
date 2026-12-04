@@ -1,8 +1,12 @@
+import 'dart:async';
+
+import 'package:card_game/core/router/app_route.dart';
 import 'package:card_game/core/services/common_services.dart';
 import 'package:card_game/core/theme/app_colors.dart';
 import 'package:card_game/core/theme/app_motion.dart';
 import 'package:card_game/core/theme/app_spacing.dart';
 import 'package:card_game/core/widgets/smooth_animations.dart';
+import 'package:card_game/features/online/create_table/controller/create_table_controller.dart';
 import 'package:card_game/features/online/room/controllers/room_controller.dart';
 import 'package:card_game/features/online/room/models/online_table_entities.dart';
 import 'package:card_game/utils/custom_back_button.dart';
@@ -23,6 +27,7 @@ class _PublicMatchmakingScreenState extends State<PublicMatchmakingScreen> {
   final _nameController = TextEditingController();
   final _roomController = Get.find<RoomController>();
   int _maxPlayers = 4;
+  Timer? _refreshTimer;
 
   @override
   void initState() {
@@ -36,10 +41,18 @@ class _PublicMatchmakingScreenState extends State<PublicMatchmakingScreen> {
         _roomController.getPublicRooms();
       }
     });
+    if (!Get.testMode) {
+      _refreshTimer = Timer.periodic(const Duration(seconds: 5), (_) {
+        if (mounted && !_roomController.isLoading.value) {
+          _roomController.getPublicRooms(showLoading: false);
+        }
+      });
+    }
   }
 
   @override
   void dispose() {
+    _refreshTimer?.cancel();
     _nameController.dispose();
     super.dispose();
   }
@@ -61,12 +74,16 @@ class _PublicMatchmakingScreenState extends State<PublicMatchmakingScreen> {
   }
 
   Future<void> _createPublicRoom() async {
-    if (!_validateName()) return;
-    FocusManager.instance.primaryFocus?.unfocus();
-    await _roomController.createPublicTable(
-      displayName: _nameController.text.trim(),
-      maxPlayers: _maxPlayers,
-    );
+    // if (!_validateName()) return;
+    // FocusManager.instance.primaryFocus?.unfocus();
+    // await _roomController.createPublicTable(
+    //   displayName: _nameController.text.trim(),
+    //   maxPlayers: _maxPlayers,
+    // );
+    if (!Get.isRegistered<CreateTableController>()) {
+      Get.lazyPut<CreateTableController>(() => CreateTableController());
+    }
+    AppRoute.createTable.go();
   }
 
   Future<void> _join(PublicTableSummary table) async {
@@ -145,10 +162,12 @@ class _PublicMatchmakingScreenState extends State<PublicMatchmakingScreen> {
                                 ),
                                 const SizedBox(height: AppSpacing.md),
                                 Row(
+                                  spacing: AppSpacing.xxs,
                                   children: [
                                     Expanded(
                                       child: DropdownButtonFormField<int>(
                                         initialValue: _maxPlayers,
+                                        isExpanded: true,
                                         decoration: const InputDecoration(
                                           labelText: 'Table size',
                                           prefixIcon: Icon(
@@ -170,10 +189,17 @@ class _PublicMatchmakingScreenState extends State<PublicMatchmakingScreen> {
                                               ),
                                       ),
                                     ),
-                                    const SizedBox(width: AppSpacing.md),
                                     AnimatedPressScale(
                                       enabled: !loading,
                                       child: FilledButton.icon(
+                                        style: const ButtonStyle(
+                                          padding: WidgetStatePropertyAll(
+                                            EdgeInsets.symmetric(
+                                              vertical: AppSpacing.md,
+                                              horizontal: AppSpacing.sm,
+                                            ),
+                                          ),
+                                        ),
                                         onPressed: loading ? null : _quickMatch,
                                         icon: loading
                                             ? const CustomLoading(
@@ -198,18 +224,39 @@ class _PublicMatchmakingScreenState extends State<PublicMatchmakingScreen> {
                         Expanded(
                           child: Text(
                             'Open public tables',
-                            style: Theme.of(context).textTheme.titleLarge,
+                            style: Theme.of(
+                              context,
+                            ).textTheme.titleLarge?.copyWith(fontSize: 18),
                           ),
                         ),
                         TextButton.icon(
+                          style: const ButtonStyle(
+                            visualDensity: VisualDensity.compact,
+                            padding: WidgetStatePropertyAll(
+                              EdgeInsets.symmetric(horizontal: AppSpacing.sm),
+                            ),
+                          ),
                           onPressed: _createPublicRoom,
-                          icon: const Icon(Icons.add_rounded, size: 18),
-                          label: const Text('Host Public'),
+                          icon: const Icon(
+                            Icons.add_rounded,
+                            color: AppColors.textSecondary,
+                            size: 18,
+                          ),
+                          label: const Text(
+                            'Host Public',
+                            style: TextStyle(color: AppColors.textSecondary),
+                          ),
                         ),
                         IconButton(
+                          style: const ButtonStyle(
+                            visualDensity: VisualDensity.compact,
+                            padding: WidgetStatePropertyAll(
+                              EdgeInsets.symmetric(horizontal: AppSpacing.sm),
+                            ),
+                          ),
                           tooltip: 'Refresh tables',
                           onPressed: () => _roomController.getPublicRooms(),
-                          icon: const Icon(Icons.refresh_rounded),
+                          icon: const Icon(Icons.refresh_rounded, size: 18),
                         ),
                       ],
                     ),

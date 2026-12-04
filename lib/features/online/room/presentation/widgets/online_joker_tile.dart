@@ -29,7 +29,7 @@ class _OnlineJokerTileState extends State<OnlineJokerTile> {
 
   @override
   Widget build(BuildContext context) {
-    if (widget.card == null) {
+    if (widget.card == null && widget.enabled) {
       return SizedBox(
         width: CardDimensions.width(context),
         height: CardDimensions.height(context),
@@ -79,7 +79,9 @@ class _OnlineJokerTileState extends State<OnlineJokerTile> {
                     duration: AppMotion.standard,
                     switchInCurve: Curves.easeOutBack,
                     child: Container(
-                      key: ValueKey('${widget.card!.id}_${widget.enabled}'),
+                      key: ValueKey(
+                        '${widget.card?.id ?? 'hidden_joker'}_${widget.enabled}',
+                      ),
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(AppRadius.card),
                         boxShadow: [
@@ -94,9 +96,9 @@ class _OnlineJokerTileState extends State<OnlineJokerTile> {
                       ),
                       child: OnlinePlayerCardWidget(
                         data: OnlinePlayerViewData(
-                          card: widget.card!,
+                          card: widget.card,
                           selected: false,
-                          faceUp: widget.enabled,
+                          faceUp: widget.enabled && widget.card != null,
                         ),
                       ),
                     ),

@@ -9,15 +9,18 @@ class OnlineUserWidget extends GetView<OnlineGameController> {
 
   @override
   Widget build(BuildContext context) {
-    return const Stack(
-      alignment: Alignment.bottomCenter,
-      children: [
-        OnlineUserCardStack(),
-        Align(
-          alignment: AlignmentGeometry.bottomCenter,
-          child: OnlineActionBar(),
-        ),
-      ],
+    return const SizedBox(
+      height: 110,
+      child: Stack(
+        alignment: Alignment.bottomCenter,
+        children: [
+          OnlineUserCardStack(),
+          Align(
+            alignment: AlignmentGeometry.bottomCenter,
+            child: OnlineActionBar(),
+          ),
+        ],
+      ),
     );
   }
 }

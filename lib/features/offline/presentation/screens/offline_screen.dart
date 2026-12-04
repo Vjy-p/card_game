@@ -2,6 +2,7 @@ import 'package:card_game/core/router/app_route.dart';
 import 'package:card_game/core/theme/app_colors.dart';
 import 'package:card_game/core/theme/app_radius.dart';
 import 'package:card_game/core/theme/app_spacing.dart';
+import 'package:card_game/core/theme/app_theme.dart';
 import 'package:card_game/features/ads/presentation/widgets/banner_ad_widget.dart';
 import 'package:card_game/features/offline/controllers/animations/game_animation_controller.dart';
 import 'package:card_game/features/offline/controllers/game_config.dart';
@@ -10,6 +11,7 @@ import 'package:card_game/features/offline/engine/game_engine.dart';
 import 'package:card_game/features/offline/presentation/widgets/table/table_widget.dart';
 import 'package:card_game/features/offline/presentation/widgets/user/action_bar/action_button.dart';
 import 'package:card_game/utils/custom_back_button.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
@@ -70,7 +72,9 @@ class OfflineScreen extends StatelessWidget {
           borderRadius: BorderRadiusGeometry.circular(AppRadius.card),
         ),
         constraints: BoxConstraints(
-          maxWidth: isMobile ? Get.width : Get.width / 2,
+          maxWidth: kIsWeb
+              ? AppTheme.webDialogMaxWidth
+              : (isMobile ? Get.width : Get.width / 2),
         ),
         child: Padding(
           padding: const EdgeInsets.symmetric(

@@ -1,6 +1,7 @@
 import 'package:card_game/core/theme/app_colors.dart';
 import 'package:card_game/core/theme/app_radius.dart';
 import 'package:card_game/core/theme/app_spacing.dart';
+import 'package:card_game/core/theme/app_theme.dart';
 import 'package:card_game/core/widgets/smooth_animations.dart';
 import 'package:card_game/features/authentication/controllers/authentication_controller.dart';
 import 'package:card_game/features/profile/controllers/profile_controller.dart';
@@ -155,6 +156,7 @@ class ProfileScreen extends StatelessWidget {
       Dialog(
         backgroundColor: AppColors.backgroundSecondary,
         insetPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+        constraints: AppTheme.dialogConstraints(),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadius.card),
         ),
@@ -215,6 +217,7 @@ class ProfileScreen extends StatelessWidget {
       Dialog(
         backgroundColor: AppColors.backgroundSecondary,
         insetPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+        constraints: AppTheme.dialogConstraints(),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadius.card),
         ),

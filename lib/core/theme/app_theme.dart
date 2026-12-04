@@ -2,9 +2,15 @@ import 'package:card_game/core/theme/app_colors.dart';
 import 'package:card_game/core/theme/app_radius.dart';
 import 'package:card_game/core/theme/app_spacing.dart';
 import 'package:card_game/core/theme/app_typography.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 abstract final class AppTheme {
+  static const double webDialogMaxWidth = 700;
+
+  static BoxConstraints? dialogConstraints({bool isWeb = kIsWeb}) =>
+      isWeb ? const BoxConstraints(maxWidth: webDialogMaxWidth) : null;
+
   static final ThemeData dark = _buildDark();
 
   static ThemeData _buildDark() {
@@ -56,6 +62,7 @@ abstract final class AppTheme {
       dialogTheme: DialogThemeData(
         backgroundColor: AppColors.backgroundSecondary,
         surfaceTintColor: AppColors.transparent,
+        constraints: dialogConstraints(),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadius.card),
         ),

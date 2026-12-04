@@ -134,4 +134,62 @@ void main() {
       isTrue,
     );
   });
+
+  test(
+    'records local draw, open-pick, discard and AI opponent pick/discard flights',
+    () async {
+      final anim = Get.find<GameAnimationController>();
+      final flights = <OfflineCardFlight>[];
+      Future<void> runner(OfflineCardFlight flight) async {
+        flights.add(flight);
+      }
+      anim.attachFlightRunner(runner);
+
+      final controller = Get.put(
+        GameController(
+          engine: GameEngine(config: const GameConfig()),
+          autoInitialize: false,
+        ),
+      );
+      await controller.initializeGame();
+
+      // Local draw from deck.
+      controller.drawCard();
+      await Future<void>.delayed(Duration.zero);
+      expect(flights.length, 1);
+      expect(flights.last.type, OfflineFlightType.drawFromDeck);
+      expect(flights.last.seat, 0);
+
+      // Local discard triggers user discard flight + AI opponent flights.
+      controller.selectCard(controller.table.myCards.first);
+      await controller.passSelectedCard();
+
+      // Discard flight for seat 0 + draw & discard flights for AI seats 1, 2, 3.
+      final userDiscard = flights.where(
+        (f) => f.seat == 0 && f.type == OfflineFlightType.discard,
+      );
+      expect(userDiscard.length, 1);
+
+      for (final seat in [1, 2, 3]) {
+        final seatDraws = flights.where(
+          (f) =>
+              f.seat == seat &&
+              (f.type == OfflineFlightType.drawFromDeck ||
+                  f.type == OfflineFlightType.drawFromOpen),
+        );
+        final seatDiscards = flights.where(
+          (f) => f.seat == seat && f.type == OfflineFlightType.discard,
+        );
+        expect(seatDraws.length, 1);
+        expect(seatDiscards.length, 1);
+      }
+
+      // Next turn: local user picks from open pile.
+      controller.takeForwardCard();
+      expect(flights.last.type, OfflineFlightType.drawFromOpen);
+      expect(flights.last.seat, 0);
+
+      anim.detachFlightRunner(runner);
+    },
+  );
 }

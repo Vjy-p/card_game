@@ -53,7 +53,12 @@ class OnboardingScreen extends StatelessWidget {
                           const Spacer(),
                           TextButton(
                             onPressed: controller.finish,
-                            child: const Text('Skip'),
+                            child: const Text(
+                              'Skip',
+                              style: TextStyle(
+                                color: AppColors.lightTextSecondary,
+                              ),
+                            ),
                           ),
                         ],
                       ),

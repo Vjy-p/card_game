@@ -1,6 +1,8 @@
 import 'package:card_game/core/router/app_route.dart';
 import 'package:card_game/features/home/controllers/home_controller.dart';
 import 'package:card_game/features/home/presentation/screens/home_screen.dart';
+import 'package:card_game/features/legal/presentation/screens/privacy_policy_screen.dart';
+import 'package:card_game/features/legal/presentation/screens/terms_conditions_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
@@ -56,5 +58,60 @@ void main() {
     await tester.pumpWidget(GetMaterialApp(home: HomeScreen()));
     await tester.pump();
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('shows Privacy Policy and Terms & Conditions links and navigates', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      GetMaterialApp(
+        initialRoute: AppRoute.home.path,
+        getPages: [
+          GetPage(
+            name: AppRoute.home.path,
+            page: () => HomeScreen(),
+          ),
+          GetPage(
+            name: AppRoute.privacy.path,
+            page: () => const PrivacyPolicyScreen(),
+          ),
+          GetPage(
+            name: AppRoute.terms.path,
+            page: () => const TermsConditionsScreen(),
+          ),
+        ],
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final privacyFinder = find.text('Privacy Policy');
+    final termsFinder = find.text('Terms & Conditions');
+    await tester.scrollUntilVisible(
+      privacyFinder,
+      300,
+      scrollable: find.byType(Scrollable),
+    );
+    await tester.ensureVisible(privacyFinder);
+    expect(privacyFinder, findsOneWidget);
+    expect(termsFinder, findsOneWidget);
+
+    await tester.tap(privacyFinder);
+    await tester.pumpAndSettle();
+    expect(find.byType(PrivacyPolicyScreen), findsOneWidget);
+    expect(find.text('Your Privacy Matters'), findsOneWidget);
+
+    Get.back();
+    await tester.pumpAndSettle();
+
+    await tester.scrollUntilVisible(
+      termsFinder,
+      300,
+      scrollable: find.byType(Scrollable),
+    );
+    await tester.ensureVisible(termsFinder);
+    await tester.tap(termsFinder);
+    await tester.pumpAndSettle();
+    expect(find.byType(TermsConditionsScreen), findsOneWidget);
+    expect(find.text('Terms of Use'), findsOneWidget);
   });
 }

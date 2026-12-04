@@ -8,14 +8,31 @@ import 'package:get/get.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class SupabaseRoomRepository extends GetxService {
-  final SupabaseClient _client = Supabase.instance.client;
+  SupabaseRoomRepository({SupabaseClient? client}) : _injectedClient = client;
 
-  Future<RoomLobbySnapshot> createRoom({required String displayName}) async {
-    final response = await _client.rpc(
-      'create_game_room',
-      params: {'p_display_name': displayName.trim()},
-    );
-    return _snapshot(response);
+  final SupabaseClient? _injectedClient;
+  SupabaseClient get _client => _injectedClient ?? Supabase.instance.client;
+
+  Future<T> _run<T>(String operation, Future<T> Function() action) async {
+    try {
+      return await action();
+    } catch (e, stackTrace) {
+      log(
+        'SupabaseRoomRepository.$operation failed: $e',
+        stackTrace: stackTrace,
+      );
+      rethrow;
+    }
+  }
+
+  Future<RoomLobbySnapshot> createRoom({required String displayName}) {
+    return _run('createRoom', () async {
+      final response = await _client.rpc(
+        'create_game_room',
+        params: {'p_display_name': displayName.trim()},
+      );
+      return _snapshot(response);
+    });
   }
 
   Future<RoomLobbySnapshot> createTable({
@@ -23,165 +40,202 @@ class SupabaseRoomRepository extends GetxService {
     required String tableName,
     required int maxPlayers,
     required String visibility,
-  }) async {
-    final response = await _client.rpc(
-      'create_table',
-      params: {
-        'p_display_name': displayName.trim(),
-        'p_table_name': tableName.trim(),
-        'p_max_players': maxPlayers,
-        'p_visibility': visibility,
-      },
-    );
-    log('create table resp $response');
-    return _snapshot(response);
+  }) {
+    return _run('createTable', () async {
+      final response = await _client.rpc(
+        'create_table',
+        params: {
+          'p_display_name': displayName.trim(),
+          'p_table_name': tableName.trim(),
+          'p_max_players': maxPlayers,
+          'p_visibility': visibility,
+        },
+      );
+      log('create table resp $response');
+      return _snapshot(response);
+    });
   }
 
   Future<RoomLobbySnapshot> joinRoom({
     required String joinCode,
     required String displayName,
-  }) async {
-    final response = await _client.rpc(
-      'join_game_room',
-      params: {
-        'p_join_code': joinCode.replaceAll(RegExp(r'\s+'), '').toUpperCase(),
-        'p_display_name': displayName.trim(),
-      },
-    );
-
-    return _snapshot(response);
+  }) {
+    return _run('joinRoom', () async {
+      final response = await _client.rpc(
+        'join_game_room',
+        params: {
+          'p_join_code': joinCode.replaceAll(RegExp(r'\s+'), '').toUpperCase(),
+          'p_display_name': displayName.trim(),
+        },
+      );
+      return _snapshot(response);
+    });
   }
 
   Future<RoomLobbySnapshot> joinMatchmaking({
     required String displayName,
     required int maxPlayers,
-  }) async {
-    final response = await _client.rpc(
-      'join_matchmaking',
-      params: {
-        'p_display_name': displayName.trim(),
-        'p_max_players': maxPlayers,
-      },
-    );
-    return _snapshot(response);
+  }) {
+    return _run('joinMatchmaking', () async {
+      final response = await _client.rpc(
+        'join_matchmaking',
+        params: {
+          'p_display_name': displayName.trim(),
+          'p_max_players': maxPlayers,
+        },
+      );
+      return _snapshot(response);
+    });
   }
 
-  Future<List<PublicTableSummary>> getPublicTables({int limit = 30}) async {
-    final response = await _client.rpc(
-      'list_public_tables',
-      params: {'p_limit': limit},
-    );
-    return _list(response)
-        .map(
-          (row) => PublicTableSummary(
-            roomId: '${row['room_id'] ?? ''}',
-            tableName: '${row['table_name'] ?? 'Public Table'}',
-            maxPlayers: _int(row['max_players']),
-            playerCount: _int(row['player_count']),
-            createdAt: DateTime.tryParse('${row['created_at'] ?? ''}'),
-          ),
-        )
-        .toList(growable: false);
+  Future<List<PublicTableSummary>> getPublicTables({int limit = 30}) {
+    return _run('getPublicTables', () async {
+      final response = await _client.rpc(
+        'list_public_tables',
+        params: {'p_limit': limit},
+      );
+      return _list(response)
+          .map(
+            (row) => PublicTableSummary(
+              roomId: '${row['room_id'] ?? ''}',
+              tableName: '${row['table_name'] ?? 'Public Table'}',
+              maxPlayers: _int(row['max_players']),
+              playerCount: _int(row['player_count']),
+              createdAt: DateTime.tryParse('${row['created_at'] ?? ''}'),
+            ),
+          )
+          .toList(growable: false);
+    });
   }
 
   Future<RoomLobbySnapshot> joinPublicTable({
     required String roomId,
     required String displayName,
-  }) async {
-    final response = await _client.rpc(
-      'join_public_table',
-      params: {'p_room_id': roomId, 'p_display_name': displayName.trim()},
-    );
-    return _snapshot(response);
+  }) {
+    return _run('joinPublicTable', () async {
+      final response = await _client.rpc(
+        'join_public_table',
+        params: {'p_room_id': roomId, 'p_display_name': displayName.trim()},
+      );
+      return _snapshot(response);
+    });
   }
 
-  Future<PrivateTableInvite> getPrivateInvite({required String roomId}) async {
-    final row = _map(
-      await _client.rpc('get_private_invite', params: {'p_room_id': roomId}),
-    );
-    return PrivateTableInvite(
-      roomId: '${row['room_id'] ?? roomId}',
-      joinCode: '${row['join_code'] ?? ''}',
-      inviteToken: '${row['invite_token'] ?? ''}',
-    );
+  Future<PrivateTableInvite> getPrivateInvite({required String roomId}) {
+    return _run('getPrivateInvite', () async {
+      final row = _map(
+        await _client.rpc('get_private_invite', params: {'p_room_id': roomId}),
+      );
+      return PrivateTableInvite(
+        roomId: '${row['room_id'] ?? roomId}',
+        joinCode: '${row['join_code'] ?? ''}',
+        inviteToken: '${row['invite_token'] ?? ''}',
+      );
+    });
   }
 
   Future<RoomLobbySnapshot> joinPrivateInvite({
     required String inviteToken,
     required String displayName,
-  }) async {
-    final response = await _client.rpc(
-      'join_private_invite',
-      params: {
-        'p_invite_token': inviteToken,
-        'p_display_name': displayName.trim(),
-      },
-    );
-    return _snapshot(response);
+  }) {
+    return _run('joinPrivateInvite', () async {
+      final response = await _client.rpc(
+        'join_private_invite',
+        params: {
+          'p_invite_token': inviteToken,
+          'p_display_name': displayName.trim(),
+        },
+      );
+      return _snapshot(response);
+    });
   }
 
-  Future<List<RejoinableSession>> discoverRejoinableSessions() async {
-    final response = await _client.rpc('discover_rejoinable_sessions');
-    return _list(response)
-        .map(
-          (row) => RejoinableSession(
-            roomId: '${row['room_id'] ?? ''}',
-            tableName: '${row['table_name'] ?? 'Card Table'}',
-            status: '${row['status'] ?? 'waiting'}',
-            revision: _int(row['revision']),
-            seatIndex: _int(row['seat_index']),
-            isHost: row['is_host'] == true,
-            updatedAt: DateTime.tryParse('${row['updated_at'] ?? ''}'),
-          ),
-        )
-        .toList(growable: false);
+  Future<List<RejoinableSession>> discoverRejoinableSessions() {
+    return _run('discoverRejoinableSessions', () async {
+      final response = await _client.rpc('discover_rejoinable_sessions');
+      return _list(response)
+          .map(
+            (row) => RejoinableSession(
+              roomId: '${row['room_id'] ?? ''}',
+              tableName: '${row['table_name'] ?? 'Card Table'}',
+              status: '${row['status'] ?? 'waiting'}',
+              revision: _int(row['revision']),
+              seatIndex: _int(row['seat_index']),
+              isHost: row['is_host'] == true,
+              updatedAt: DateTime.tryParse('${row['updated_at'] ?? ''}'),
+            ),
+          )
+          .toList(growable: false);
+    });
   }
 
-  Future<RoomLobbySnapshot> fetchLobby({required String roomId}) async =>
-      _snapshot(
+  Future<RoomLobbySnapshot> fetchLobby({required String roomId}) {
+    return _run('fetchLobby', () async {
+      return _snapshot(
         await _client.rpc(
           'get_room_lobby_snapshot',
           params: {'p_room_id': roomId},
         ),
       );
-
-  // Stream<int> watchLobbyRevision({required String roomId}) => _client
-  //     .from('rooms')
-  //     .stream(primaryKey: ['id'])
-  //     .eq('id', roomId)
-  //     .map((rows) => rows.isEmpty ? 0 : _int(rows.first['revision']))
-  //     .distinct();
+    });
+  }
 
   Stream<int> watchLobbyRevision({required String roomId}) {
-    return _client
-        .from('rooms')
-        .stream(primaryKey: ['id'])
-        .eq('id', roomId)
-        .map((rows) {
-          log('STREAM EVENT: $rows');
-          return rows.isEmpty ? 0 : _int(rows.first['revision']);
-        });
+    try {
+      return _client
+          .from('rooms')
+          .stream(primaryKey: ['id'])
+          .eq('id', roomId)
+          .map((rows) {
+            try {
+              log('STREAM EVENT: $rows');
+              return rows.isEmpty ? 0 : _int(rows.first['revision']);
+            } catch (e, stackTrace) {
+              log(
+                'SupabaseRoomRepository.watchLobbyRevision map failed: $e',
+                stackTrace: stackTrace,
+              );
+              return 0;
+            }
+          })
+          .handleError((Object e, StackTrace stackTrace) {
+            log(
+              'SupabaseRoomRepository.watchLobbyRevision stream error: $e',
+              stackTrace: stackTrace,
+            );
+          });
+    } catch (e, stackTrace) {
+      log(
+        'SupabaseRoomRepository.watchLobbyRevision failed: $e',
+        stackTrace: stackTrace,
+      );
+      return const Stream<int>.empty();
+    }
   }
 
   Future<String> startGame({
     required String roomId,
     required int expectedRevision,
-  }) async {
-    final response = await _client.rpc(
-      'start_game',
-      params: {'p_room_id': roomId, 'p_expected_revision': expectedRevision},
-    );
-    return _map(response)['room_id']?.toString() ?? roomId;
+  }) {
+    return _run('startGame', () async {
+      final response = await _client.rpc(
+        'start_game',
+        params: {'p_room_id': roomId, 'p_expected_revision': expectedRevision},
+      );
+      return _map(response)['room_id']?.toString() ?? roomId;
+    });
   }
 
   Future<void> leaveLobby({
     required String roomId,
     required int expectedRevision,
-  }) async {
-    await _client.rpc(
-      'leave_game',
-      params: {'p_room_id': roomId, 'p_expected_revision': expectedRevision},
-    );
+  }) {
+    return _run('leaveLobby', () async {
+      await _client.rpc(
+        'leave_game',
+        params: {'p_room_id': roomId, 'p_expected_revision': expectedRevision},
+      );
+    });
   }
 
   static RoomLobbySnapshot _snapshot(dynamic value) =>
@@ -207,11 +261,13 @@ class SupabaseRoomRepository extends GetxService {
   Future<RoomLobbySnapshot> toggleReady({
     required String roomId,
     required bool isReady,
-  }) async {
-    final response = await _client.rpc(
-      'toggle_ready',
-      params: {'p_room_id': roomId, 'p_is_ready': isReady},
-    );
-    return _snapshot(response);
+  }) {
+    return _run('toggleReady', () async {
+      final response = await _client.rpc(
+        'toggle_ready',
+        params: {'p_room_id': roomId, 'p_is_ready': isReady},
+      );
+      return _snapshot(response);
+    });
   }
 }

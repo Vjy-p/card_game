@@ -22,6 +22,7 @@ class OnlineActionBar extends GetView<OnlineGameController> {
       final canUnlockFourth = !jokerUnlocked && controller.isMyTurn;
 
       return Container(
+        key: controller.actionBarKey,
         width: double.infinity,
         height: 60,
         decoration: BoxDecoration(

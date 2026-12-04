@@ -1,8 +1,7 @@
 import 'dart:developer';
 
-import 'package:card_game/core/theme/app_colors.dart';
-import 'package:card_game/core/theme/app_radius.dart';
 import 'package:card_game/core/theme/app_spacing.dart';
+import 'package:card_game/features/offline/controllers/animations/game_animation_controller.dart';
 import 'package:card_game/features/offline/controllers/game_controller.dart';
 import 'package:card_game/features/offline/models/playing_card.dart';
 import 'package:card_game/features/offline/presentation/widgets/center_table/closed_deck.dart';
@@ -48,44 +47,44 @@ class CenterArea extends StatelessWidget {
     return Container(
       constraints: kIsWeb ? BoxConstraints(maxWidth: Get.width / 2) : null,
       padding: const EdgeInsets.all(AppSpacing.lg),
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [
-              AppColors.surfacePrimary.withValues(alpha: 0.8),
-              AppColors.surfaceElevated.withValues(alpha: 0.6),
-            ],
-          ),
-          border: Border.all(
-            color: AppColors.lightGreen.withValues(alpha: 0.4),
-            width: 1.5,
-          ),
-          borderRadius: BorderRadius.circular(AppRadius.lg),
-          boxShadow: const [
-            BoxShadow(
-              color: AppColors.scrimStrong,
-              blurRadius: 12,
-              offset: Offset(0, 4),
-            ),
-          ],
-        ),
-        alignment: Alignment.center,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.center,
-          mainAxisAlignment: MainAxisAlignment.center,
-          spacing: AppSpacing.lg,
-          children: [
-            if (isMobile)
-              _buildMobileLayout(controller: controller)
-            else if (isTablet)
-              _buildTabletLayout(controller: controller)
-            else
-              _buildDesktopLayout(controller: controller),
-          ],
-        ),
-      );
+      // decoration: BoxDecoration(
+      //   gradient: LinearGradient(
+      //     begin: Alignment.topLeft,
+      //     end: Alignment.bottomRight,
+      //     colors: [
+      //       AppColors.surfacePrimary.withValues(alpha: 0.8),
+      //       AppColors.surfaceElevated.withValues(alpha: 0.6),
+      //     ],
+      //   ),
+      //   border: Border.all(
+      //     color: AppColors.lightGreen.withValues(alpha: 0.4),
+      //     width: 1.5,
+      //   ),
+      //   borderRadius: BorderRadius.circular(AppRadius.lg),
+      //   boxShadow: const [
+      //     BoxShadow(
+      //       color: AppColors.scrimStrong,
+      //       blurRadius: 12,
+      //       offset: Offset(0, 4),
+      //     ),
+      //   ],
+      // ),
+      alignment: Alignment.center,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.center,
+        mainAxisAlignment: MainAxisAlignment.center,
+        spacing: AppSpacing.lg,
+        children: [
+          if (isMobile)
+            _buildMobileLayout(controller: controller)
+          else if (isTablet)
+            _buildTabletLayout(controller: controller)
+          else
+            _buildDesktopLayout(controller: controller),
+        ],
+      ),
+    );
   }
 
   /// Mobile layout - stacked vertically
@@ -205,28 +204,42 @@ class CenterArea extends StatelessWidget {
 
   /// Deck section with label and card count
   Widget _buildDeckSection() {
-    return ClosedDeck(
-      remainingCards: remainingCards,
-      enabled: canDraw,
-      onTap: onDraw,
+    final anim = Get.isRegistered<GameAnimationController>()
+        ? Get.find<GameAnimationController>()
+        : null;
+    return Container(
+      key: anim?.deckKey,
+      child: ClosedDeck(
+        remainingCards: remainingCards,
+        enabled: canDraw,
+        onTap: onDraw,
+      ),
     );
   }
 
   Widget _buildDiscardSection({required GameController controller}) {
-    return Obx(() {
-      return controller.table.forwardCard != null
-          ? OpenPile(
-              card: controller.table.forwardCard,
-              enabled: canTakeOpen,
-              onTap: onTakeOpen,
-            )
-          : controller.table.openCard != null
-          ? OpenPile(
-              card: controller.table.openCard!,
-              enabled: canTakeOpen,
-              onTap: onTakeOpen,
-            )
-          : const DiscardStackPlaceholder(isVisible: true);
-    });
+    final anim = Get.isRegistered<GameAnimationController>()
+        ? Get.find<GameAnimationController>()
+        : null;
+    return Container(
+      key: anim?.openCardKey,
+      child: Obx(() {
+        final forward = controller.table.forwardCard;
+        final suppressedId = anim?.suppressedOpenCardId.value;
+        final visibleCard = forward != null && suppressedId == forward.id
+            ? (anim?.fallbackOpenCard ?? controller.table.openCard)
+            : (forward ?? controller.table.openCard);
+        final isOpenEnabled =
+            forward != null && suppressedId != forward.id && canTakeOpen;
+
+        return visibleCard != null
+            ? OpenPile(
+                card: visibleCard,
+                enabled: isOpenEnabled || (forward == null && canTakeOpen),
+                onTap: onTakeOpen,
+              )
+            : const DiscardStackPlaceholder(isVisible: true);
+      }),
+    );
   }
 }

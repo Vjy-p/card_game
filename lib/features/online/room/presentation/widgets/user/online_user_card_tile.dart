@@ -12,6 +12,7 @@ class OnlineUserCardTile extends StatelessWidget {
     required this.isLocked,
     required this.isSelected,
     required this.onTap,
+    this.isSuppressed = false,
     this.leftOffset,
   });
 
@@ -20,6 +21,7 @@ class OnlineUserCardTile extends StatelessWidget {
   final bool isLocked;
   final bool isSelected;
   final VoidCallback onTap;
+  final bool isSuppressed;
   final double? leftOffset;
 
   @override
@@ -38,19 +40,25 @@ class OnlineUserCardTile extends StatelessWidget {
       left: resolvedLeft,
       duration: AppMotion.fast,
       curve: AppMotion.standardCurve,
-      child: SizedBox(
-        width: 65,
-        child: GestureDetector(
-          onTap: isLocked ? null : onTap,
-          child: AnimatedScale(
-            scale: isSelected ? 1.05 : 1.0,
-            duration: AppMotion.fast,
-            curve: AppMotion.standardCurve,
-            child: AspectRatio(
-              aspectRatio: 0.656,
-              child: OnlineCardFace(
-                card: card,
-                isLocked: isLocked,
+      child: IgnorePointer(
+        ignoring: isSuppressed,
+        child: Opacity(
+          opacity: isSuppressed ? 0.0 : 1.0,
+          child: SizedBox(
+            width: 65,
+            child: GestureDetector(
+              onTap: isLocked ? null : onTap,
+              child: AnimatedScale(
+                scale: isSelected ? 1.05 : 1.0,
+                duration: AppMotion.fast,
+                curve: AppMotion.standardCurve,
+                child: AspectRatio(
+                  aspectRatio: 0.656,
+                  child: OnlineCardFace(
+                    card: card,
+                    isLocked: isLocked,
+                  ),
+                ),
               ),
             ),
           ),

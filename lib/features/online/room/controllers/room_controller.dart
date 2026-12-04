@@ -152,7 +152,10 @@ class RoomController extends BaseController {
   // PUBLIC
   //=========================================================
 
-  Future<void> getPublicRooms({bool createIfEmpty = false}) async {
+  Future<void> getPublicRooms({
+    bool createIfEmpty = false,
+    bool showLoading = true,
+  }) async {
     await execute(() async {
       final result = await _repository.getPublicTables();
 
@@ -161,7 +164,7 @@ class RoomController extends BaseController {
         await _createAndRefreshPublicTable();
       }
       log('get table resp ${publicTables.toJson()}');
-    });
+    }, showLoading: showLoading);
   }
 
   Future<void> _createAndRefreshPublicTable({String? displayName}) async {
@@ -258,12 +261,12 @@ class RoomController extends BaseController {
   // REJOIN
   //=========================================================
 
-  Future<void> discoverSessions() async {
+  Future<void> discoverSessions({bool showLoading = false}) async {
     await execute(() async {
       rejoinableSessions.assignAll(
         await _repository.discoverRejoinableSessions(),
       );
-    });
+    }, showLoading: showLoading);
   }
 
   Future<bool> resumeRoom(String roomId) async {

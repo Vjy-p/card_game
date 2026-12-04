@@ -1,5 +1,6 @@
 import 'package:card_game/core/responsive/get_device.dart';
 import 'package:card_game/core/theme/card_dimensions.dart';
+import 'package:card_game/features/offline/controllers/animations/game_animation_controller.dart';
 import 'package:card_game/features/offline/controllers/game_controller.dart';
 import 'package:card_game/features/offline/presentation/widgets/user/user_card_tile.dart';
 import 'package:flutter/material.dart';
@@ -11,6 +12,9 @@ class UserCardStack extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final controller = Get.find<GameController>();
+    final anim = Get.isRegistered<GameAnimationController>()
+        ? Get.find<GameAnimationController>()
+        : null;
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -29,6 +33,7 @@ class UserCardStack extends StatelessWidget {
         return Obx(() {
           final myCards = controller.table.myCards;
           final selectedCardId = controller.selectedCard?.id;
+          final suppressedId = anim?.suppressedHandCardId.value;
           final lockedCardIds = controller.players.first.fourthCard
               .map((c) => c.id)
               .toSet();
@@ -47,6 +52,7 @@ class UserCardStack extends StatelessWidget {
           );
 
           return SizedBox(
+            key: anim?.handKey,
             width: availableWidth,
             height: availableHeight,
             child: Stack(
@@ -60,6 +66,7 @@ class UserCardStack extends StatelessWidget {
                   card: card,
                   isLocked: lockedCardIds.contains(card.id),
                   isSelected: selectedCardId == card.id,
+                  isSuppressed: suppressedId == card.id,
                   onTap: () => controller.selectCard(card),
                 );
               }),

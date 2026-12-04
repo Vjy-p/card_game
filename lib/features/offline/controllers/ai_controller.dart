@@ -6,6 +6,7 @@ import 'package:card_game/features/offline/ai/ai_turn_decision_engine.dart';
 import 'package:card_game/features/offline/ai/easy_ai_strategy.dart';
 import 'package:card_game/features/offline/ai/hard_ai_strategy.dart';
 import 'package:card_game/features/offline/ai/medium_ai_strategy.dart';
+import 'package:card_game/features/offline/controllers/animations/game_animation_controller.dart';
 import 'package:card_game/features/offline/controllers/game_controller.dart';
 import 'package:card_game/features/offline/engine/ai_engine.dart';
 import 'package:card_game/features/offline/engine/game_engine.dart';
@@ -59,10 +60,38 @@ class AIController extends GetxController {
     }
 
     // 3. Execution Phase: Draw
+    final anim = Get.isRegistered<GameAnimationController>()
+        ? Get.find<GameAnimationController>()
+        : null;
+
     if (move.takeOpenCard) {
-      _engine.takeForwardCard(playerSeat: player.seat);
+      final takenCard = _engine.takeForwardCard(playerSeat: player.seat);
+      _triggerRefresh();
+      if (anim != null && anim.hasFlightRunner) {
+        await anim.playFlight(
+          OfflineCardFlight(
+            type: OfflineFlightType.drawFromOpen,
+            seat: player.seat,
+            card: takenCard,
+          ),
+        );
+      }
     } else {
       _engine.drawFromDeck(playerSeat: player.seat);
+      _triggerRefresh();
+      if (anim != null && anim.hasFlightRunner) {
+        await anim.playFlight(
+          OfflineCardFlight(
+            type: OfflineFlightType.drawFromDeck,
+            seat: player.seat,
+          ),
+        );
+      }
+
+      if (!_engine.isStarted) {
+        player.isThinking = false;
+        return move;
+      }
 
       final bool winAfterDeckDraw = decisionEngine.canDeclareWin(
         hand: player.hand,
@@ -96,14 +125,36 @@ class AIController extends GetxController {
 
     _triggerRefresh();
     // Brief pause so human can see what card was drawn/taken
-    await Future.delayed(const Duration(milliseconds: 800));
+    await Future.delayed(
+      Duration(milliseconds: anim != null && anim.hasFlightRunner ? 350 : 800),
+    );
     if (!_engine.isStarted) {
       player.isThinking = false;
       return move;
     }
 
     // 4. Execution Phase: Pass
+    final previousForward = _engine.deckManager.forwardCard;
     _engine.passCard(playerSeat: player.seat, card: move.discardCard);
+    if (anim != null && anim.hasFlightRunner) {
+      anim.fallbackOpenCard = previousForward;
+      anim.suppressedOpenCardId.value = move.discardCard.id;
+      _triggerRefresh();
+      try {
+        await anim.playFlight(
+          OfflineCardFlight(
+            type: OfflineFlightType.discard,
+            seat: player.seat,
+            card: move.discardCard,
+          ),
+        );
+      } finally {
+        if (anim.suppressedOpenCardId.value == move.discardCard.id) {
+          anim.suppressedOpenCardId.value = null;
+          anim.fallbackOpenCard = null;
+        }
+      }
+    }
 
     player.isThinking = false;
     _triggerRefresh();

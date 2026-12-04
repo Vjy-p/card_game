@@ -35,7 +35,7 @@ class ActionButton extends StatelessWidget {
               onPressed: onPressed,
               padding: const EdgeInsets.symmetric(
                 horizontal: AppSpacing.sm,
-                vertical: AppRadius.sm,
+                vertical: AppRadius.md,
               ),
               materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
               visualDensity: VisualDensity.comfortable,

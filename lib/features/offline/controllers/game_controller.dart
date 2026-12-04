@@ -162,12 +162,40 @@ class GameController extends GetxController {
       Get.isRegistered<GameAnimationController>() &&
       Get.find<GameAnimationController>().isDealing.value;
 
+  bool get _isAnimating =>
+      Get.isRegistered<GameAnimationController>() &&
+      Get.find<GameAnimationController>().isAnimating.value;
+
+  GameAnimationController? get _animController =>
+      Get.isRegistered<GameAnimationController>()
+      ? Get.find<GameAnimationController>()
+      : null;
+
   void drawCard() {
-    if (_isDealing || !table.canDraw) return;
+    if (_isDealing || _isAnimating || !table.canDraw) return;
 
     try {
-      _engine.drawFromDeck(playerSeat: 0);
+      final card = _engine.drawFromDeck(playerSeat: 0);
       _selectedCard.value = null;
+
+      final anim = _animController;
+      if (anim != null && anim.hasFlightRunner) {
+        anim.suppressedHandCardId.value = card.id;
+        anim
+            .playFlight(
+              OfflineCardFlight(
+                type: OfflineFlightType.drawFromDeck,
+                seat: 0,
+                card: card,
+              ),
+            )
+            .whenComplete(() {
+              if (anim.suppressedHandCardId.value == card.id) {
+                anim.suppressedHandCardId.value = null;
+              }
+            });
+      }
+
       refreshTable();
     } catch (e) {
       refreshTable();
@@ -176,10 +204,29 @@ class GameController extends GetxController {
   }
 
   void takeForwardCard() {
-    if (_isDealing || !table.canTakeForward) return;
+    if (_isDealing || _isAnimating || !table.canTakeForward) return;
     try {
-      _engine.takeForwardCard(playerSeat: 0);
+      final card = _engine.takeForwardCard(playerSeat: 0);
       _selectedCard.value = null;
+
+      final anim = _animController;
+      if (anim != null && anim.hasFlightRunner) {
+        anim.suppressedHandCardId.value = card.id;
+        anim
+            .playFlight(
+              OfflineCardFlight(
+                type: OfflineFlightType.drawFromOpen,
+                seat: 0,
+                card: card,
+              ),
+            )
+            .whenComplete(() {
+              if (anim.suppressedHandCardId.value == card.id) {
+                anim.suppressedHandCardId.value = null;
+              }
+            });
+      }
+
       refreshTable();
     } catch (e) {
       refreshTable();
@@ -358,13 +405,50 @@ class GameController extends GetxController {
   }
 
   Future<void> passSelectedCard() async {
-    if (_isDealing || !table.canDiscard || _selectedCard.value == null) return;
+    if (_isDealing ||
+        _isAnimating ||
+        !table.canDiscard ||
+        _selectedCard.value == null) {
+      return;
+    }
+    final session = gameSessionId;
     try {
-      _engine.passCard(playerSeat: 0, card: _selectedCard.value!);
+      final cardToPass = _selectedCard.value!;
+      final previousForward = _engine.deckManager.forwardCard;
+      final anim = _animController;
+      final startOffset = anim?.resolveUserCardCenter(
+        cardId: cardToPass.id,
+        cards: table.myCards,
+        isSelected: true,
+      );
 
+      _engine.passCard(playerSeat: 0, card: cardToPass);
       _selectedCard.value = null;
 
-      refreshTable();
+      if (anim != null && anim.hasFlightRunner) {
+        anim.fallbackOpenCard = previousForward;
+        anim.suppressedOpenCardId.value = cardToPass.id;
+        refreshTable();
+        try {
+          await anim.playFlight(
+            OfflineCardFlight(
+              type: OfflineFlightType.discard,
+              seat: 0,
+              card: cardToPass,
+              startOffsetOverride: startOffset,
+            ),
+          );
+        } finally {
+          if (anim.suppressedOpenCardId.value == cardToPass.id) {
+            anim.suppressedOpenCardId.value = null;
+            anim.fallbackOpenCard = null;
+          }
+        }
+        if (session != gameSessionId || !_engine.isStarted) return;
+        refreshTable();
+      } else {
+        refreshTable();
+      }
 
       await _playOpponentTurns();
     } catch (e) {
@@ -472,19 +556,23 @@ class GameController extends GetxController {
 
   Future updateUserScore() async {
     if (_injectedSupabase == null && Get.testMode) return;
-    final userID = CommonServices.getUserId();
+    try {
+      final userID = CommonServices.getUserId();
 
-    final int index = winners.indexWhere((e) => e.id == userID);
+      final int index = winners.indexWhere((e) => e.id == userID);
 
-    if (index != -1) {
-      final resp = await supabase.rpc(
-        'update_ai_game_statistics',
-        params: {
-          'p_player_score': winners[index].score,
-          'p_player_rank': index + 1,
-        },
-      );
-      log('user update $resp');
+      if (index != -1) {
+        final resp = await supabase.rpc(
+          'update_ai_game_statistics',
+          params: {
+            'p_player_score': winners[index].score,
+            'p_player_rank': index + 1,
+          },
+        );
+        log('user update $resp');
+      }
+    } catch (e, stackTrace) {
+      log('GameController.updateUserScore failed: $e', stackTrace: stackTrace);
     }
   }
 
@@ -506,6 +594,7 @@ class GameController extends GetxController {
     try {
       gameSessionId = '';
       confettiController.stop();
+      _animController?.reset();
 
       players = [
         PlayerModel(

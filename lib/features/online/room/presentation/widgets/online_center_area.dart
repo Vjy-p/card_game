@@ -3,7 +3,6 @@ import 'dart:developer';
 import 'package:card_game/core/responsive/get_device.dart';
 import 'package:card_game/core/theme/app_colors.dart';
 import 'package:card_game/core/theme/app_motion.dart';
-import 'package:card_game/core/theme/app_radius.dart';
 import 'package:card_game/core/theme/app_spacing.dart';
 import 'package:card_game/core/theme/card_dimensions.dart';
 import 'package:card_game/features/offline/presentation/widgets/center_table/discard_stack_placeholder.dart';
@@ -35,31 +34,32 @@ class OnlineCenterArea extends GetView<OnlineGameController> {
               horizontal: AppSpacing.lg,
               vertical: isDesktop ? AppSpacing.xxl : AppSpacing.lg,
             ),
-            constraints:
-                isDesktop ? BoxConstraints(maxWidth: Get.width / 2) : null,
-            decoration: BoxDecoration(
-              color: AppColors.backgroundSecondary,
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  AppColors.surfacePrimary.withValues(alpha: 0.8),
-                  AppColors.surfaceElevated.withValues(alpha: 0.6),
-                ],
-              ),
-              border: Border.all(
-                color: AppColors.lightGreen.withValues(alpha: 0.4),
-                width: 1.5,
-              ),
-              borderRadius: BorderRadius.circular(AppRadius.lg),
-              boxShadow: const [
-                BoxShadow(
-                  color: AppColors.scrimStrong,
-                  blurRadius: 12,
-                  offset: Offset(0, 4),
-                ),
-              ],
-            ),
+            constraints: isDesktop
+                ? BoxConstraints(maxWidth: Get.width / 2)
+                : null,
+            // decoration: BoxDecoration(
+            //   color: AppColors.backgroundSecondary,
+            //   gradient: LinearGradient(
+            //     begin: Alignment.topLeft,
+            //     end: Alignment.bottomRight,
+            //     colors: [
+            //       AppColors.surfacePrimary.withValues(alpha: 0.8),
+            //       AppColors.surfaceElevated.withValues(alpha: 0.6),
+            //     ],
+            //   ),
+            //   border: Border.all(
+            //     color: AppColors.lightGreen.withValues(alpha: 0.4),
+            //     width: 1.5,
+            //   ),
+            //   borderRadius: BorderRadius.circular(AppRadius.lg),
+            //   boxShadow: const [
+            //     BoxShadow(
+            //       color: AppColors.scrimStrong,
+            //       blurRadius: 12,
+            //       offset: Offset(0, 4),
+            //     ),
+            //   ],
+            // ),
             alignment: Alignment.center,
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -121,13 +121,14 @@ class OnlineCenterArea extends GetView<OnlineGameController> {
                         label,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                          color: isMyTurn && !controller.gameEnded
-                              ? AppColors.actionPrimaryForeground
-                              : AppColors.textMuted,
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
-                        ),
+                        style: Theme.of(context).textTheme.labelMedium
+                            ?.copyWith(
+                              color: isMyTurn && !controller.gameEnded
+                                  ? AppColors.actionPrimaryForeground
+                                  : AppColors.textMuted,
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                            ),
                       ),
                     ),
                   ],
@@ -259,12 +260,23 @@ class OnlineCenterArea extends GetView<OnlineGameController> {
     return Container(
       key: controller.openCardKey,
       child: Obx(() {
-        return controller.openCard.value != null
+        final currentOpen = controller.openCard.value;
+        final suppressedId = controller.suppressedOpenCardId.value;
+        final displayCard =
+            currentOpen != null && suppressedId == currentOpen.id
+            ? controller.fallbackOpenCard
+            : currentOpen;
+        final isEnabled =
+            displayCard != null &&
+            suppressedId != currentOpen?.id &&
+            controller.canDraw;
+
+        return displayCard != null
             ? OnlineOpenCard(
-                card: controller.openCard.value,
-                enabled: controller.canDraw,
+                card: displayCard,
+                enabled: isEnabled,
                 onTap: () {
-                  controller.pickOpenCard(card: controller.openCard.value!);
+                  controller.pickOpenCard(card: displayCard);
                 },
               )
             : const DiscardStackPlaceholder(isVisible: true);

@@ -71,7 +71,14 @@ class _OnlineRankingScreenState extends State<OnlineRankingScreen> {
                                 : Get.width / 2,
                           ),
                     alignment: Alignment.topCenter,
-                    child: ListView.separated(
+                    child: controller.rankings.isEmpty
+                        ? const Center(
+                            child: Text(
+                              'Rankings unavailable.',
+                              style: TextStyle(color: AppColors.textSecondary),
+                            ),
+                          )
+                        : ListView.separated(
                       itemCount: controller.rankings.length,
                       padding: const EdgeInsets.symmetric(
                         vertical: AppSpacing.sm,
@@ -114,7 +121,7 @@ class _OnlineRankingScreenState extends State<OnlineRankingScreen> {
                             leading: CircleAvatar(
                               radius: 18,
                               backgroundColor: isFirst
-                                  ? AppColors.actionPrimary
+                                  ? AppColors.gold
                                   : AppColors.backgroundSecondary,
                               child: isFirst
                                   ? const Icon(
@@ -135,6 +142,9 @@ class _OnlineRankingScreenState extends State<OnlineRankingScreen> {
                               player.name,
                               style: TextStyle(
                                 fontSize: 16,
+                                color: isFirst
+                                    ? AppColors.gold
+                                    : AppColors.textSecondary,
                                 fontWeight: isFirst
                                     ? FontWeight.bold
                                     : FontWeight.w500,
@@ -146,8 +156,8 @@ class _OnlineRankingScreenState extends State<OnlineRankingScreen> {
                                 fontSize: 15,
                                 fontWeight: FontWeight.w800,
                                 color: isFirst
-                                    ? AppColors.actionAccentLight
-                                    : AppColors.textPrimary,
+                                    ? AppColors.textPrimary
+                                    : AppColors.textSecondary,
                               ),
                             ),
                             tilePadding: const EdgeInsets.symmetric(

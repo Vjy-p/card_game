@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:developer';
 
 import 'package:card_game/core/router/app_route.dart';
+import 'package:card_game/core/widgets/card_flight_overlay.dart';
 import 'package:card_game/features/ads/controllers/ads_controller.dart';
 import 'package:card_game/features/online/room/controllers/base_controller.dart';
 import 'package:card_game/features/online/room/controllers/room_controller.dart';
@@ -83,6 +84,7 @@ class OnlineGameController extends BaseController {
       !gameEnded;
 
   bool _navigatedToRankings = false;
+  bool _shownEndGameAd = false;
 
   // 4. Find the name of the player who is currently active
   String get activePlayerName {
@@ -106,7 +108,206 @@ class OnlineGameController extends BaseController {
   final deckKey = GlobalKey();
   final openCardKey = GlobalKey();
   final handKey = GlobalKey();
+  final actionBarKey = GlobalKey();
+  final Map<SeatPosition, GlobalKey> seatKeys = {
+    SeatPosition.bottom: GlobalKey(),
+    SeatPosition.left: GlobalKey(),
+    SeatPosition.top: GlobalKey(),
+    SeatPosition.right: GlobalKey(),
+  };
+
   final cardFlight = Rx<CardFlight?>(null);
+  final RxnString suppressedHandCardId = RxnString();
+  final RxnString suppressedOpenCardId = RxnString();
+  CardModel? fallbackOpenCard;
+  CardModel? _lastSettledOpenCard;
+
+  final Map<String, CardModel> _previousCardsById = {};
+  bool _hasInitialRoomCardsSnapshot = false;
+  String? _lastHandledOpponentEventKey;
+  String? _lastAllCardsDeckDrawPlayerId;
+
+  Future<void> Function(CardFlight flight)? _flightRunner;
+  bool get hasFlightRunner => _flightRunner != null;
+
+  void attachFlightRunner(Future<void> Function(CardFlight flight) runner) {
+    _flightRunner = runner;
+  }
+
+  void detachFlightRunner(Future<void> Function(CardFlight flight) runner) {
+    if (_flightRunner == runner) {
+      _flightRunner = null;
+    }
+  }
+
+  bool _isLocalPlayerId(String? playerId) {
+    if (playerId == null) return false;
+    return playerId == myPlayerId || playerId == snapshot.value.localPlayerId;
+  }
+
+  SeatPosition? seatForPlayer(String? playerId) {
+    if (playerId == null) return null;
+    for (final seatPlayer in seatPlayers) {
+      if (seatPlayer?.player.playerId == playerId) {
+        return seatPlayer!.seat;
+      }
+    }
+    return null;
+  }
+
+  Offset? resolveUserCardCenter(String cardId) {
+    final index = myHand.indexWhere((c) => c.id == cardId);
+    return CardFlightGeometry.userHandCardCenter(
+      handKey: handKey,
+      actionBarKey: actionBarKey,
+      index: index,
+      cardCount: myHand.length,
+      isSelected: true,
+    );
+  }
+
+  void _setOpenCard(CardModel? next) {
+    final current = openCard.value;
+    if (current != null &&
+        next?.id != current.id &&
+        suppressedOpenCardId.value != current.id) {
+      _lastSettledOpenCard = current;
+    }
+    openCard.value = next;
+  }
+
+  void _triggerFlight(CardFlight flight) {
+    cardFlight.value = flight;
+    final runner = _flightRunner;
+    if (runner == null) return;
+
+    final isLocalDraw =
+        flight.seat == SeatPosition.bottom &&
+        (flight.type == CardAnimationType.drawFromDeck ||
+            flight.type == CardAnimationType.drawFromOpen);
+    if (isLocalDraw && flight.cardId != null) {
+      suppressedHandCardId.value = flight.cardId;
+    }
+
+    if (flight.type == CardAnimationType.discard && flight.cardId != null) {
+      fallbackOpenCard = openCard.value?.id == flight.cardId
+          ? _lastSettledOpenCard
+          : openCard.value;
+      suppressedOpenCardId.value = flight.cardId;
+    }
+
+    runner(flight).whenComplete(() {
+      if (isLocalDraw && suppressedHandCardId.value == flight.cardId) {
+        suppressedHandCardId.value = null;
+      }
+      if (flight.type == CardAnimationType.discard &&
+          suppressedOpenCardId.value == flight.cardId) {
+        suppressedOpenCardId.value = null;
+        fallbackOpenCard = null;
+      }
+      if (cardFlight.value == flight) {
+        cardFlight.value = null;
+      }
+    });
+  }
+
+  void _handleRoomCardsUpdate(List<CardModel> cards) {
+    if (!_hasInitialRoomCardsSnapshot) {
+      if (cards.isNotEmpty) {
+        _hasInitialRoomCardsSnapshot = true;
+        for (final card in cards) {
+          _previousCardsById[card.id] = card;
+        }
+      }
+      allCards.assignAll(cards);
+      return;
+    }
+
+    final previousOpenBeforeUpdate = _lastSettledOpenCard ?? openCard.value;
+
+    for (final next in cards) {
+      final prev = _previousCardsById[next.id];
+      if (prev == null) continue;
+
+      final enteredOpponentHand =
+          next.zone == 'player_hand' &&
+          next.ownerPlayerId != null &&
+          !_isLocalPlayerId(next.ownerPlayerId) &&
+          (prev.zone != 'player_hand' ||
+              prev.ownerPlayerId != next.ownerPlayerId);
+
+      if (enteredOpponentHand) {
+        final seat = seatForPlayer(next.ownerPlayerId);
+        if (seat != null) {
+          final fromOpen = prev.zone == 'discard_pile';
+          if (fromOpen) {
+            _lastHandledOpponentEventKey = 'draw:${next.ownerPlayerId}:${next.id}';
+          } else {
+            _lastAllCardsDeckDrawPlayerId = next.ownerPlayerId;
+          }
+          _triggerFlight(
+            CardFlight(
+              type: fromOpen
+                  ? CardAnimationType.drawFromOpen
+                  : CardAnimationType.drawFromDeck,
+              seat: seat,
+              playerId: next.ownerPlayerId,
+              cardId: next.id,
+              card: fromOpen ? next : null,
+            ),
+          );
+        }
+      }
+
+      final opponentDiscarded =
+          next.zone == 'discard_pile' &&
+          prev.zone == 'player_hand' &&
+          prev.ownerPlayerId != null &&
+          !_isLocalPlayerId(prev.ownerPlayerId);
+
+      if (opponentDiscarded) {
+        final seat = seatForPlayer(prev.ownerPlayerId);
+        if (seat != null) {
+          _lastSettledOpenCard = previousOpenBeforeUpdate;
+          _lastHandledOpponentEventKey =
+              'discard:${prev.ownerPlayerId}:${next.id}';
+          _triggerFlight(
+            CardFlight(
+              type: CardAnimationType.discard,
+              seat: seat,
+              playerId: prev.ownerPlayerId,
+              cardId: next.id,
+              card: next,
+            ),
+          );
+        }
+      }
+    }
+
+    _previousCardsById
+      ..clear()
+      ..addEntries(cards.map((c) => MapEntry(c.id, c)));
+    allCards.assignAll(cards);
+
+    final jokerIndicator = cards.firstWhereOrNull(
+      (c) => c.zone == 'joker_indicator',
+    );
+    if (jokerIndicator != null && joker.value?.id != jokerIndicator.id) {
+      joker.value = jokerIndicator;
+    }
+  }
+
+  Future<void> _syncUnlockedJoker() async {
+    try {
+      final revealed = await _service.getRoomJoker(roomId: roomId);
+      if (revealed != null) {
+        joker.value = revealed;
+        jokerUnlocked.value = true;
+      }
+    } catch (e, stackTrace) {
+      log('OnlineGameController._syncUnlockedJoker failed: $e', stackTrace: stackTrace);
+    }
+  }
 
   @override
   void onInit() {
@@ -120,55 +321,90 @@ class OnlineGameController extends BaseController {
     );
 
     _subscriptions.add(
-      _service.watchAllRoomCards(roomId).listen((cards) {
-        allCards.assignAll(cards);
-      }),
+      _service.watchAllRoomCards(roomId).listen(_handleRoomCardsUpdate),
     );
 
     // Listen to Room State (Wild Joker Rank)
     _subscriptions.add(
       _service.watchTableState(roomId).listen((room) async {
-        roomState.value = room;
-        log('room state $room');
-        if (joker.value == null) {
-          joker.value = CardModel(
-            id: room['joker_card_id'].toString(),
-            suit: Suit.values.firstWhere(
-              (e) =>
-                  e.name ==
-                  (room['joker_suit']?.toString().toLowerCase() ?? 'joker'),
-              orElse: () => Suit.joker,
-            ),
-            rank: room['joker_rank'],
-            zone: room['joker_zone'] ?? 'joker_indicator',
-          );
-        }
+        try {
+          final previousRoom = Map<String, dynamic>.from(roomState);
+          final previousOpen = openCard.value;
 
-        if (room['open_card_id'] != null) {
-          openCard.value = CardModel(
-            id: room['open_card_id'].toString(),
-            suit: Suit.values.firstWhere(
-              (e) =>
-                  e.name ==
-                  (room['open_card_suit']?.toString().toLowerCase() ?? ''),
-              orElse: () => Suit.joker,
-            ),
-            rank: int.parse(room['open_card_rank']),
-            zone: 'discard_pile',
-          );
-        } else {
-          openCard.value = null;
-        }
-
-        if (room['game_status'] == 'finished') {
-          rankings.value = await _service.watchRankings(roomId);
-
-          if (rankings.isNotEmpty && !_navigatedToRankings) {
-            _navigatedToRankings = true;
-            AppRoute.onlineRanking.go();
+          roomState.value = room;
+          log('room state $room');
+          final rawJokerRank = room['joker_rank'];
+          final jokerRank = rawJokerRank is int
+              ? rawJokerRank
+              : int.tryParse(rawJokerRank?.toString() ?? '');
+          if (joker.value == null &&
+              room['joker_card_id'] != null &&
+              jokerRank != null) {
+            joker.value = CardModel(
+              id: room['joker_card_id'].toString(),
+              suit: Suit.values.firstWhere(
+                (e) =>
+                    e.name ==
+                    (room['joker_suit']?.toString().toLowerCase() ?? 'joker'),
+                orElse: () => Suit.joker,
+              ),
+              rank: jokerRank,
+              zone: room['joker_zone'] ?? 'joker_indicator',
+            );
           }
-          adsController.showInterstitialAd();
-          log('rankings $rankings');
+
+          CardModel? nextOpenCard;
+          final rawOpenRank = room['open_card_rank'];
+          final openRank = rawOpenRank is int
+              ? rawOpenRank
+              : int.tryParse(rawOpenRank?.toString() ?? '');
+          if (room['open_card_id'] != null && openRank != null) {
+            nextOpenCard = CardModel(
+              id: room['open_card_id'].toString(),
+              suit: Suit.values.firstWhere(
+                (e) =>
+                    e.name ==
+                    (room['open_card_suit']?.toString().toLowerCase() ?? ''),
+                orElse: () => Suit.joker,
+              ),
+              rank: openRank,
+              zone: 'discard_pile',
+            );
+            _setOpenCard(nextOpenCard);
+          } else if (room['open_card_id'] == null) {
+            _setOpenCard(null);
+          }
+
+          _detectOpponentFlightFromRoomState(
+            previousRoom: previousRoom,
+            nextRoom: room,
+            previousOpenCard: previousOpen,
+            nextOpenCard: nextOpenCard,
+          );
+
+          if (room['game_status'] == 'finished') {
+            if (rankings.isEmpty) {
+              rankings.value = await _service.watchRankings(roomId);
+            }
+
+            if (rankings.isNotEmpty && !_navigatedToRankings) {
+              _navigatedToRankings = true;
+              AppRoute.onlineRanking.go();
+            }
+            if (!_shownEndGameAd) {
+              _shownEndGameAd = true;
+              adsController.showInterstitialAd();
+            }
+            if (rankings.isNotEmpty) {
+              _cancelSubscriptions();
+            }
+            log('rankings $rankings');
+          }
+        } catch (e, stackTrace) {
+          log(
+            'OnlineGameController.watchTableState listener failed: $e',
+            stackTrace: stackTrace,
+          );
         }
       }),
     );
@@ -176,9 +412,94 @@ class OnlineGameController extends BaseController {
     _subscriptions.add(
       _service.watchOpenCard(roomId).listen((card) {
         log('watch open card $card');
-        openCard.value = card;
+        _setOpenCard(card);
       }),
     );
+
+    _syncUnlockedJoker();
+  }
+
+  void _detectOpponentFlightFromRoomState({
+    required Map<String, dynamic> previousRoom,
+    required Map<String, dynamic> nextRoom,
+    required CardModel? previousOpenCard,
+    required CardModel? nextOpenCard,
+  }) {
+    if (previousRoom.isEmpty) return;
+
+    final prevPlayerId = previousRoom['current_player_id']?.toString();
+    final nextPlayerId = nextRoom['current_player_id']?.toString();
+    final prevPhase = previousRoom['turn_phase']?.toString();
+    final nextPhase = nextRoom['turn_phase']?.toString();
+    final prevOpenId = previousRoom['open_card_id']?.toString();
+    final nextOpenId = nextRoom['open_card_id']?.toString();
+
+    if (nextPlayerId != null &&
+        nextPlayerId == prevPlayerId &&
+        !_isLocalPlayerId(nextPlayerId) &&
+        prevPhase == 'must_draw' &&
+        nextPhase == 'must_discard') {
+      final seat = seatForPlayer(nextPlayerId);
+      if (seat == null) return;
+
+      final drewFromOpen = prevOpenId != null && prevOpenId != nextOpenId;
+      if (drewFromOpen) {
+        final key = 'draw:$nextPlayerId:$prevOpenId';
+        if (_lastHandledOpponentEventKey == key) return;
+        _lastHandledOpponentEventKey = key;
+        _triggerFlight(
+          CardFlight(
+            type: CardAnimationType.drawFromOpen,
+            seat: seat,
+            playerId: nextPlayerId,
+            cardId: prevOpenId,
+            card: previousOpenCard,
+          ),
+        );
+      } else {
+        if (_lastAllCardsDeckDrawPlayerId == nextPlayerId) {
+          _lastAllCardsDeckDrawPlayerId = null;
+          return;
+        }
+        final rev = nextRoom['revision']?.toString() ?? '';
+        final key = 'draw:$nextPlayerId:deck:$rev';
+        if (_lastHandledOpponentEventKey == key) return;
+        _lastHandledOpponentEventKey = key;
+        _triggerFlight(
+          CardFlight(
+            type: CardAnimationType.drawFromDeck,
+            seat: seat,
+            playerId: nextPlayerId,
+          ),
+        );
+      }
+      return;
+    }
+
+    if (prevPlayerId != null &&
+        !_isLocalPlayerId(prevPlayerId) &&
+        prevPhase == 'must_discard' &&
+        nextPhase == 'must_draw' &&
+        nextOpenId != null &&
+        nextOpenId != prevOpenId) {
+      final seat = seatForPlayer(prevPlayerId);
+      if (seat == null) return;
+
+      final key = 'discard:$prevPlayerId:$nextOpenId';
+      if (_lastHandledOpponentEventKey == key) return;
+      _lastHandledOpponentEventKey = key;
+
+      _lastSettledOpenCard = previousOpenCard;
+      _triggerFlight(
+        CardFlight(
+          type: CardAnimationType.discard,
+          seat: seat,
+          playerId: prevPlayerId,
+          cardId: nextOpenId,
+          card: nextOpenCard,
+        ),
+      );
+    }
   }
 
   void sortCardsById() {
@@ -257,9 +578,14 @@ class OnlineGameController extends BaseController {
       if (result['success'] == true) {
         log("Successfully drew card: ${result['card_id']}");
 
-        cardFlight.value = CardFlight(
-          type: CardAnimationType.drawFromOpen,
-          card: card,
+        _triggerFlight(
+          CardFlight(
+            type: CardAnimationType.drawFromOpen,
+            seat: SeatPosition.bottom,
+            playerId: snapshot.value.localPlayerId,
+            cardId: card.id,
+            card: card,
+          ),
         );
       }
     });
@@ -276,8 +602,20 @@ class OnlineGameController extends BaseController {
       customToast(message: "You can't discard!");
       return;
     }
+    final discardedCard = myHand.firstWhereOrNull((c) => c.id == cardId);
+    final startOffset = resolveUserCardCenter(cardId);
     selectedCard.value = null;
     await execute(() => _service.discardCard(roomId: roomId, cardId: cardId));
+    _triggerFlight(
+      CardFlight(
+        type: CardAnimationType.discard,
+        seat: SeatPosition.bottom,
+        playerId: snapshot.value.localPlayerId,
+        cardId: cardId,
+        card: discardedCard,
+        startOffsetOverride: startOffset,
+      ),
+    );
   }
 
   Future<void> sort() async {
@@ -309,11 +647,20 @@ class OnlineGameController extends BaseController {
       final result = await _service.drawFromDeck(roomId: roomId);
       if (result['success'] == true) {
         log('Successfully drew card: $result');
+        final drawnId = result['card_id']?.toString();
+        final knownCard = drawnId == null
+            ? null
+            : (myHand.firstWhereOrNull((c) => c.id == drawnId) ??
+                  allCards.firstWhereOrNull((c) => c.id == drawnId));
 
-        cardFlight.value = CardFlight(
-          type: CardAnimationType.drawFromDeck,
-          cardId: result['card_id'],
-          card: null,
+        _triggerFlight(
+          CardFlight(
+            type: CardAnimationType.drawFromDeck,
+            seat: SeatPosition.bottom,
+            playerId: snapshot.value.localPlayerId,
+            cardId: drawnId,
+            card: knownCard,
+          ),
         );
       }
     });
@@ -336,6 +683,11 @@ class OnlineGameController extends BaseController {
       fourthCard.clear();
       fourthCard.value = List.from(cards);
       jokerUnlocked.value = true;
+
+      joker.value ??=
+          _service.lastUnlockedJoker ??
+          allCards.firstWhereOrNull((c) => c.zone == 'joker_indicator') ??
+          await _service.getRoomJoker(roomId: roomId);
     }
     return response ?? false;
   }
@@ -379,11 +731,15 @@ class OnlineGameController extends BaseController {
     super.dispose();
   }
 
-  void clearData() {
+  void _cancelSubscriptions() {
     for (final sub in _subscriptions) {
       sub.cancel();
     }
     _subscriptions.clear();
+  }
+
+  void clearData() {
+    _cancelSubscriptions();
     confettiController.stop();
     _service.clearData();
     myHand.clear();
@@ -398,6 +754,16 @@ class OnlineGameController extends BaseController {
     jokerUnlocked.value = false;
     isWinner.value = false;
     _navigatedToRankings = false;
+    _shownEndGameAd = false;
+    cardFlight.value = null;
+    suppressedHandCardId.value = null;
+    suppressedOpenCardId.value = null;
+    fallbackOpenCard = null;
+    _lastSettledOpenCard = null;
+    _previousCardsById.clear();
+    _hasInitialRoomCardsSnapshot = false;
+    _lastHandledOpponentEventKey = null;
+    _lastAllCardsDeckDrawPlayerId = null;
     Get.find<RoomController>().clearData();
   }
 }

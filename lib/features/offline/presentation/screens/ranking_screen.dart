@@ -61,12 +61,12 @@ class RankingScreen extends StatelessWidget {
                   leading: CircleAvatar(
                     radius: 18,
                     backgroundColor: isFirst
-                        ? AppColors.actionPrimary
+                        ? AppColors.gold
                         : AppColors.backgroundSecondary,
                     child: isFirst
                         ? const Icon(
                             Icons.emoji_events_rounded,
-                            color: AppColors.actionPrimaryForeground,
+                            color: AppColors.cardSurface,
                             size: 18,
                           )
                         : Text(
@@ -82,6 +82,7 @@ class RankingScreen extends StatelessWidget {
                     player.name,
                     style: TextStyle(
                       fontSize: 16,
+                      color: isFirst ? AppColors.gold : AppColors.textSecondary,
                       fontWeight: isFirst ? FontWeight.bold : FontWeight.w500,
                     ),
                   ),
@@ -91,8 +92,8 @@ class RankingScreen extends StatelessWidget {
                       fontSize: 15,
                       fontWeight: FontWeight.w800,
                       color: isFirst
-                          ? AppColors.actionAccentLight
-                          : AppColors.textPrimary,
+                          ? AppColors.textPrimary
+                          : AppColors.textSecondary,
                     ),
                   ),
                   tilePadding: const EdgeInsets.symmetric(

@@ -8,6 +8,8 @@ import 'package:card_game/features/offline/models/playing_card.dart';
 import 'package:card_game/features/offline/presentation/widgets/cards/card_face.dart';
 import 'package:card_game/features/offline/presentation/widgets/user/action_bar/action_button.dart';
 import 'package:card_game/features/offline/presentation/widgets/user/user_card_tile.dart';
+import 'package:card_game/features/online/room/models/card_model.dart';
+import 'package:card_game/features/online/room/presentation/widgets/user/online_user_card_tile.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -30,6 +32,14 @@ void main() {
       expect(AppMotion.instant < AppMotion.fast, isTrue);
       expect(AppMotion.fast < AppMotion.standard, isTrue);
       expect(AppMotion.standard < AppMotion.emphasized, isTrue);
+    });
+
+    test('AppTheme.dialogConstraints caps dialog width at 700 on web', () {
+      expect(
+        AppTheme.dialogConstraints(isWeb: true),
+        const BoxConstraints(maxWidth: 700),
+      );
+      expect(AppTheme.dialogConstraints(isWeb: false), isNull);
     });
   });
 
@@ -112,6 +122,57 @@ void main() {
       expect(positioned.top, -40);
       expect(find.byType(CardFace), findsOneWidget);
     });
+
+    testWidgets(
+      'UserCardTile and OnlineUserCardTile support isSuppressed inside Stack without ParentData errors',
+      (tester) async {
+        const offlineCard = PlayingCard(
+          id: 'card_ace_spades',
+          suit: CardSuit.spades,
+          rank: CardRank.ace,
+          deckNumber: 1,
+        );
+        final onlineCard = CardModel(
+          id: '5232',
+          suit: Suit.hearts,
+          rank: 5,
+          zone: 'player_hand',
+        );
+
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: Stack(
+                children: [
+                  UserCardTile(
+                    index: 0,
+                    card: offlineCard,
+                    isLocked: false,
+                    isSelected: false,
+                    isSuppressed: true,
+                    onTap: () {},
+                  ),
+                  OnlineUserCardTile(
+                    index: 1,
+                    card: onlineCard,
+                    isLocked: false,
+                    isSelected: false,
+                    isSuppressed: true,
+                    onTap: () {},
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+
+        final opacities = tester.widgetList<Opacity>(find.byType(Opacity));
+        expect(opacities.every((o) => o.opacity == 0.0), isTrue);
+      },
+    );
 
     testWidgets('ActionButton renders enabled and disabled states cleanly', (
       tester,

@@ -49,6 +49,11 @@ class ProfileController extends GetxController {
       isLoading = false;
       error = true;
       update();
+    } catch (e, stackTree) {
+      log('error profile $e $stackTree');
+      isLoading = false;
+      error = true;
+      update();
     }
   }
 }

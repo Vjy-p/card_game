@@ -180,16 +180,24 @@ class AuthenticationController extends GetxController {
     required String email,
     String? photoUrl,
   }) async {
-    final response = await _supabase.rpc(
-      'get_or_create_profile',
-      params: {
-        'p_display_name': displayName,
-        'p_email': email,
-        'p_photo_url': photoUrl,
-      },
-    );
+    try {
+      final response = await _supabase.rpc(
+        'get_or_create_profile',
+        params: {
+          'p_display_name': displayName,
+          'p_email': email,
+          'p_photo_url': photoUrl,
+        },
+      );
 
-    log('profile response: $response');
+      log('profile response: $response');
+    } catch (e, stackTrace) {
+      log(
+        'AuthenticationController.createProfile failed: $e',
+        stackTrace: stackTrace,
+      );
+      rethrow;
+    }
   }
 
   Future<void> logout() async {

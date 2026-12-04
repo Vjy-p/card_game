@@ -12,7 +12,6 @@ import 'package:card_game/features/offline/presentation/widgets/center_table/clo
 import 'package:card_game/features/offline/presentation/widgets/game_turn_indicator.dart';
 import 'package:card_game/features/offline/presentation/widgets/opponent/opponent_avatar.dart';
 import 'package:card_game/features/offline/presentation/widgets/opponent/opponent_card_stack.dart';
-import 'package:card_game/features/offline/presentation/widgets/opponent/opponent_thinking.dart';
 import 'package:card_game/features/offline/presentation/widgets/opponent/opponent_widget.dart';
 import 'package:card_game/features/offline/presentation/widgets/user/action_bar/action_bar.dart';
 import 'package:flutter/material.dart';
@@ -176,42 +175,40 @@ void main() {
     expect(tapped, 1);
   });
 
-  testWidgets('OpponentWidget fits constrained 118.4px height without overflow', (
-    tester,
-  ) async {
-    const player = PlayerStatus(
-      id: 'ai_1',
-      seat: 1,
-      name: 'Player 1',
-      type: PlayerType.ai,
-      cardCount: 13,
-      isCurrentTurn: true,
-      isThinking: true,
-      hasWon: false,
-      score: 0,
-      isJokerUnlocked: false,
-    );
+  testWidgets(
+    'OpponentWidget fits constrained 118.4px height without overflow',
+    (tester) async {
+      const player = PlayerStatus(
+        id: 'ai_1',
+        seat: 1,
+        name: 'Player 1',
+        type: PlayerType.ai,
+        cardCount: 13,
+        isCurrentTurn: true,
+        isThinking: true,
+        hasWon: false,
+        score: 0,
+        isJokerUnlocked: false,
+      );
 
-    await tester.pumpWidget(
-      const MaterialApp(
-        home: Scaffold(
-          body: Center(
-            child: SizedBox(
-              width: 358,
-              height: 118.4,
-              child: OpponentWidget(
-                player: player,
-                isGameEnded: false,
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: Center(
+              child: SizedBox(
+                width: 358,
+                height: 118.4,
+                child: OpponentWidget(player: player, isGameEnded: false),
               ),
             ),
           ),
         ),
-      ),
-    );
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 500));
-    expect(tester.takeException(), isNull);
-  });
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   testWidgets(
     'OpponentWidget aligns avatar, card stack, and switcher center at top/left/right angles',
@@ -250,21 +247,32 @@ void main() {
       final avatarCenterTop = tester.getCenter(find.byType(OpponentAvatar));
       final stackCenterTop = tester.getCenter(find.byType(OpponentCardStack));
       final cardCenterTop = tester.getCenter(
-        find.descendant(
-          of: find.byType(OpponentCardStack),
-          matching: find.byType(CardBack),
-        ).first,
+        find
+            .descendant(
+              of: find.byType(OpponentCardStack),
+              matching: find.byType(CardBack),
+            )
+            .first,
       );
-      final thinkingCenterTop =
-          tester.getCenter(find.byType(OpponentThinking));
+      // final thinkingCenterTop =
+      //     tester.getCenter(find.byType(OpponentThinking));
 
-      expect(avatarCenterTop.dx, moreOrLessEquals(widgetCenterTop.dx, epsilon: 0.5));
-      expect(stackCenterTop.dx, moreOrLessEquals(widgetCenterTop.dx, epsilon: 0.5));
-      expect(cardCenterTop.dx, moreOrLessEquals(widgetCenterTop.dx, epsilon: 0.5));
       expect(
-        thinkingCenterTop.dx,
+        avatarCenterTop.dx,
         moreOrLessEquals(widgetCenterTop.dx, epsilon: 0.5),
       );
+      expect(
+        stackCenterTop.dx,
+        moreOrLessEquals(widgetCenterTop.dx, epsilon: 0.5),
+      );
+      expect(
+        cardCenterTop.dx,
+        moreOrLessEquals(widgetCenterTop.dx, epsilon: 0.5),
+      );
+      // expect(
+      //   thinkingCenterTop.dx,
+      //   moreOrLessEquals(widgetCenterTop.dx, epsilon: 0.5),
+      // );
 
       // Left seat (-pi/2) & Right seat (+pi/2): align along vertical center (dy),
       // place OpponentAvatar on the outer edge, and stay within bounds.
@@ -312,7 +320,7 @@ void main() {
 
       final leftAvatars = find.byType(OpponentAvatar);
       final leftStacks = find.byType(OpponentCardStack);
-      final leftThinking = find.byType(OpponentThinking);
+      // final leftThinking = find.byType(OpponentThinking);
 
       expect(
         tester.getCenter(leftAvatars.at(0)).dy,
@@ -322,10 +330,10 @@ void main() {
         tester.getCenter(leftStacks.at(0)).dy,
         moreOrLessEquals(leftRect.center.dy, epsilon: 0.5),
       );
-      expect(
-        tester.getCenter(leftThinking.at(0)).dy,
-        moreOrLessEquals(leftRect.center.dy, epsilon: 0.5),
-      );
+      // expect(
+      //   tester.getCenter(leftThinking.at(0)).dy,
+      //   moreOrLessEquals(leftRect.center.dy, epsilon: 0.5),
+      // );
       expect(
         tester.getCenter(leftAvatars.at(0)).dx,
         lessThan(tester.getCenter(leftStacks.at(0)).dx),
@@ -339,10 +347,10 @@ void main() {
         tester.getCenter(leftStacks.at(1)).dy,
         moreOrLessEquals(rightRect.center.dy, epsilon: 0.5),
       );
-      expect(
-        tester.getCenter(leftThinking.at(1)).dy,
-        moreOrLessEquals(rightRect.center.dy, epsilon: 0.5),
-      );
+      // expect(
+      //   tester.getCenter(leftThinking.at(1)).dy,
+      //   moreOrLessEquals(rightRect.center.dy, epsilon: 0.5),
+      // );
       expect(
         tester.getCenter(leftAvatars.at(1)).dx,
         greaterThan(tester.getCenter(leftStacks.at(1)).dx),

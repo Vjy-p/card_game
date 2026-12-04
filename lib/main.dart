@@ -59,8 +59,42 @@ Future<void> main() async {
   runApp(const CardGameApp());
 }
 
-class CardGameApp extends StatelessWidget {
+class CardGameApp extends StatefulWidget {
   const CardGameApp({super.key});
+
+  @override
+  State<CardGameApp> createState() => _CardGameAppState();
+}
+
+class _CardGameAppState extends State<CardGameApp> {
+  late final AppLifecycleListener _lifecycleListener;
+
+  @override
+  void initState() {
+    super.initState();
+    _lifecycleListener = AppLifecycleListener(onResume: _refreshExpiredSession);
+  }
+
+  Future<void> _refreshExpiredSession() async {
+    if (Get.testMode) return;
+    try {
+      final session = Supabase.instance.client.auth.currentSession;
+      if (session != null && session.isExpired) {
+        await Supabase.instance.client.auth.refreshSession();
+      }
+    } catch (e, stackTrace) {
+      log(
+        'Supabase session refresh on resume failed: $e',
+        stackTrace: stackTrace,
+      );
+    }
+  }
+
+  @override
+  void dispose() {
+    _lifecycleListener.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {

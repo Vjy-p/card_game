@@ -3,12 +3,14 @@ import 'package:card_game/core/theme/app_colors.dart';
 import 'package:card_game/core/theme/app_motion.dart';
 import 'package:card_game/core/theme/app_radius.dart';
 import 'package:card_game/core/theme/app_spacing.dart';
+import 'package:card_game/features/offline/controllers/animations/game_animation_controller.dart';
 import 'package:card_game/features/offline/models/action_state.dart';
 import 'package:card_game/features/offline/models/playing_card.dart';
 import 'package:card_game/features/offline/presentation/widgets/user/action_bar/action_button.dart';
 import 'package:card_game/features/offline/presentation/widgets/user/action_bar/declare_card_sheet.dart';
 import 'package:card_game/features/offline/presentation/widgets/user/action_bar/fourth_card_bottom_sheet.dart';
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 import 'package:glass/glass.dart';
 
 class ActionBar extends StatelessWidget {
@@ -51,7 +53,12 @@ class ActionBar extends StatelessWidget {
         state != ActionState.opponentTurn &&
         state != ActionState.gameFinished;
 
+    final anim = Get.isRegistered<GameAnimationController>()
+        ? Get.find<GameAnimationController>()
+        : null;
+
     return Container(
+      key: anim?.actionBarKey,
       width: double.infinity,
       height: 60,
       decoration: BoxDecoration(

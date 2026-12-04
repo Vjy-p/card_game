@@ -22,7 +22,11 @@ class HomeController extends GetxController {
   void onInit() {
     super.onInit();
     if (Get.isRegistered<RoomController>()) {
-      discoverSessions();
+      Future.microtask(() {
+        if (!isClosed) {
+          discoverSessions();
+        }
+      });
     }
   }
 

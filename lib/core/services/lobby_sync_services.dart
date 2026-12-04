@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:developer';
 
 import 'package:card_game/features/online/room/repositories/supabase_room_repository.dart';
 
@@ -16,18 +17,42 @@ class LobbySyncService {
   }) {
     stop();
 
-    _subscription = _repository.watchLobbyRevision(roomId: roomId).listen((
-      revision,
-    ) {
-      if (revision > currentRevision) {
-        onRevisionChanged();
-      }
-    });
+    try {
+      _subscription = _repository
+          .watchLobbyRevision(roomId: roomId)
+          .listen(
+            (revision) async {
+              if (revision > currentRevision) {
+                try {
+                  await onRevisionChanged();
+                } catch (e, stackTrace) {
+                  log(
+                    'LobbySyncService.onRevisionChanged failed: $e',
+                    stackTrace: stackTrace,
+                  );
+                }
+              }
+            },
+            onError: (Object e, StackTrace stackTrace) {
+              log(
+                'LobbySyncService.watchLobbyRevision error: $e',
+                stackTrace: stackTrace,
+              );
+            },
+          );
+    } catch (e, stackTrace) {
+      log('LobbySyncService.start failed: $e', stackTrace: stackTrace);
+    }
   }
 
   void stop() {
-    _subscription?.cancel();
-    _subscription = null;
+    try {
+      _subscription?.cancel();
+    } catch (e, stackTrace) {
+      log('LobbySyncService.stop failed: $e', stackTrace: stackTrace);
+    } finally {
+      _subscription = null;
+    }
   }
 
   void dispose() {
