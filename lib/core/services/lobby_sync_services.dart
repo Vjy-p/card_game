@@ -16,13 +16,15 @@ class LobbySyncService {
     required Future<void> Function() onRevisionChanged,
   }) {
     stop();
+    var trackedRevision = currentRevision;
 
     try {
       _subscription = _repository
           .watchLobbyRevision(roomId: roomId)
           .listen(
             (revision) async {
-              if (revision > currentRevision) {
+              if (revision > trackedRevision) {
+                trackedRevision = revision;
                 try {
                   await onRevisionChanged();
                 } catch (e, stackTrace) {
@@ -45,9 +47,9 @@ class LobbySyncService {
     }
   }
 
-  void stop() {
+  Future<void> stop() async {
     try {
-      _subscription?.cancel();
+      await _subscription?.cancel();
     } catch (e, stackTrace) {
       log('LobbySyncService.stop failed: $e', stackTrace: stackTrace);
     } finally {

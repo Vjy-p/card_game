@@ -43,7 +43,9 @@ class _PublicMatchmakingScreenState extends State<PublicMatchmakingScreen> {
     });
     if (!Get.testMode) {
       _refreshTimer = Timer.periodic(const Duration(seconds: 5), (_) {
-        if (mounted && !_roomController.isLoading.value) {
+        if (!mounted) return;
+        final isCurrent = ModalRoute.of(context)?.isCurrent ?? false;
+        if (isCurrent && !_roomController.isLoading.value) {
           _roomController.getPublicRooms(showLoading: false);
         }
       });

@@ -25,8 +25,10 @@ Future<void> confirmAndLeaveLobby(RoomController controller) async {
 
   if (leave != true) return;
 
-  await controller.leaveLobby();
-  AppRoute.home.offAll();
+  final left = await controller.leaveLobby();
+  if (left) {
+    AppRoute.home.offAll();
+  }
 }
 
 class LeaveRoomButton extends GetView<RoomController> {

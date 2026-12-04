@@ -1,3 +1,4 @@
+import 'package:card_game/core/services/common_services.dart';
 import 'package:card_game/features/splash/controllers/splash_controller.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
@@ -9,6 +10,7 @@ void main() {
   setUp(() {
     // 1. Initialize GetX for testing
     Get.testMode = true;
+    CommonServices.setMockStorage();
 
     // 2. Inject the controller
     controller = SplashController();
@@ -17,6 +19,7 @@ void main() {
 
   tearDown(() {
     // 3. Clean up after each test
+    CommonServices.setMockStorage();
     Get.delete<SplashController>();
   });
 
@@ -48,5 +51,22 @@ void main() {
     // In Get.testMode, Get.offNamed won't actually change a screen
     // but you can verify the status logic finished correctly
     expect(controller.initializing.value, false);
+  });
+
+  test('clears stale local user data when Supabase session is absent', () async {
+    await CommonServices.setUser(
+      userName: 'Stale User',
+      userId: 'u_stale',
+      email: 'stale@example.com',
+    );
+    final noSessionController = SplashController(
+      hasActiveSession: () async => false,
+    );
+
+    await noSessionController.initialize(minimumDisplayDuration: Duration.zero);
+
+    expect(CommonServices.getUserName(), '');
+    expect(CommonServices.getUserId(), '');
+    expect(noSessionController.initializing.value, false);
   });
 }

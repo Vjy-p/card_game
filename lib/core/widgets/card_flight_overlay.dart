@@ -187,6 +187,7 @@ class _CardFlightOverlayState extends State<CardFlightOverlay>
 
   _ActiveFlight? _active;
   bool _processing = false;
+  bool _isDisposed = false;
 
   @override
   void initState() {
@@ -200,6 +201,7 @@ class _CardFlightOverlayState extends State<CardFlightOverlay>
 
   @override
   void dispose() {
+    _isDisposed = true;
     widget.onUnregister();
     for (final item in _queue) {
       item.spec.onFinish?.call();
@@ -274,17 +276,19 @@ class _CardFlightOverlayState extends State<CardFlightOverlay>
       if (mounted) setState(() {});
 
       try {
-        await _controller.forward(from: 0.0);
+        await _controller.forward(from: 0.0).orCancel;
       } catch (_) {
         // Ignore ticker cancellation on dispose.
       } finally {
-        _controller.reset();
-        _active = null;
-        spec.onFinish?.call();
+        if (!_isDisposed) {
+          _controller.reset();
+          _active = null;
+          spec.onFinish?.call();
+          if (mounted) setState(() {});
+        }
         if (!item.completer.isCompleted) {
           item.completer.complete();
         }
-        if (mounted) setState(() {});
       }
     }
     _processing = false;

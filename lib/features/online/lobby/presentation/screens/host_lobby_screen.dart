@@ -28,8 +28,16 @@ class HostLobbyScreen extends GetView<RoomController> {
         body: SafeArea(
           child: Obx(() {
             final players = controller.players;
-            final List<RoomLobbyPlayer> extraPlayers = players.length > 4
-                ? players.sublist(4)
+            final hostPlayer =
+                players.firstWhereOrNull((p) => p.isHost) ??
+                (players.isNotEmpty ? players.first : null);
+            final otherPlayers = hostPlayer == null
+                ? const <RoomLobbyPlayer>[]
+                : players
+                      .where((p) => p.playerId != hostPlayer.playerId)
+                      .toList(growable: false);
+            final List<RoomLobbyPlayer> extraPlayers = otherPlayers.length > 3
+                ? otherPlayers.sublist(3)
                 : const <RoomLobbyPlayer>[];
 
             return Column(
@@ -64,7 +72,9 @@ class HostLobbyScreen extends GetView<RoomController> {
                         child: Padding(
                           padding: const EdgeInsets.only(top: AppSpacing.xs),
                           child: LobbySeat(
-                            player: players.length > 1 ? players[1] : null,
+                            player: otherPlayers.isNotEmpty
+                                ? otherPlayers[0]
+                                : null,
                           ),
                         ),
                       ),
@@ -73,7 +83,9 @@ class HostLobbyScreen extends GetView<RoomController> {
                         child: Padding(
                           padding: const EdgeInsets.only(left: AppSpacing.xs),
                           child: LobbySeat(
-                            player: players.length > 2 ? players[2] : null,
+                            player: otherPlayers.length > 1
+                                ? otherPlayers[1]
+                                : null,
                           ),
                         ),
                       ),
@@ -82,7 +94,9 @@ class HostLobbyScreen extends GetView<RoomController> {
                         child: Padding(
                           padding: const EdgeInsets.only(right: AppSpacing.xs),
                           child: LobbySeat(
-                            player: players.length > 3 ? players[3] : null,
+                            player: otherPlayers.length > 2
+                                ? otherPlayers[2]
+                                : null,
                           ),
                         ),
                       ),
@@ -91,7 +105,7 @@ class HostLobbyScreen extends GetView<RoomController> {
                         child: Padding(
                           padding: const EdgeInsets.only(bottom: AppSpacing.xs),
                           child: LobbySeat(
-                            player: players.isNotEmpty ? players[0] : null,
+                            player: hostPlayer,
                             isHost: true,
                           ),
                         ),

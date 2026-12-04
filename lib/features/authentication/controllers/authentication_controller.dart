@@ -71,7 +71,25 @@ class AuthenticationController extends GetxController {
     }
   }
 
-  Future signInWithGoogleWeb(GoogleSignInAccount googleUser) async {
+  Future<void> _subscribeToTopicSafe(String userId) async {
+    if (kIsWeb || Get.testMode) return;
+    try {
+      await FirebaseMessaging.instance.subscribeToTopic(userId);
+    } catch (e, stackTrace) {
+      log('subscribeToTopic failed: $e', stackTrace: stackTrace);
+    }
+  }
+
+  Future<void> _unsubscribeFromTopicSafe(String userId) async {
+    if (kIsWeb || Get.testMode) return;
+    try {
+      await FirebaseMessaging.instance.unsubscribeFromTopic(userId);
+    } catch (e, stackTrace) {
+      log('unsubscribeFromTopic failed: $e', stackTrace: stackTrace);
+    }
+  }
+
+  Future<void> signInWithGoogleWeb(GoogleSignInAccount googleUser) async {
     try {
       log('sign in web ${googleUser.email}');
       isLoading.value = true;
@@ -92,7 +110,7 @@ class AuthenticationController extends GetxController {
         idToken: idToken,
       );
 
-      final User? user = response.user;
+      final User? user = response.user ?? _supabase.auth.currentUser;
 
       if (user == null) {
         throw Exception('Supabase user is null after Google sign-in');
@@ -109,26 +127,23 @@ class AuthenticationController extends GetxController {
         photoUrl: googleUser.photoUrl,
       );
 
-      CommonServices.setUser(
+      await CommonServices.setUser(
         userName: googleUser.displayName ?? '',
         userId: user.id,
         email: googleUser.email,
       );
 
+      await _subscribeToTopicSafe(user.id);
       AppRoute.home.offAll();
-      isLoading.value = false;
-
-      await FirebaseMessaging.instance.subscribeToTopic(
-        _supabase.auth.currentUser!.id,
-      );
-      isLoading.value = false;
     } catch (e, stackTree) {
       log('google signin Error -> $e $stackTree');
+      customToast(message: 'Google sign-in failed. Please try again.');
+    } finally {
       isLoading.value = false;
     }
   }
 
-  Future signInWithGoogleMobile() async {
+  Future<void> signInWithGoogleMobile() async {
     try {
       isLoading.value = true;
 
@@ -136,15 +151,22 @@ class AuthenticationController extends GetxController {
       log('auth 1 ${googleUser.email} ${googleUser.authentication}');
 
       final GoogleSignInAuthentication googleAuth = googleUser.authentication;
-
-      // log("google id  ${googleAuth.idToken ?? 'No Google ID token'}");
+      final String? idToken = googleAuth.idToken;
+      if (idToken == null || idToken.isEmpty) {
+        throw Exception('Google ID token is null or empty');
+      }
 
       final response = await _supabase.auth.signInWithIdToken(
         provider: OAuthProvider.google,
-        idToken: googleAuth.idToken ?? '',
+        idToken: idToken,
       );
 
-      log('auth response ${response.user?.email} ${response.session}');
+      final User? user = response.user ?? _supabase.auth.currentUser;
+      if (user == null) {
+        throw Exception('Supabase user is null after Google sign-in');
+      }
+
+      log('auth response ${user.email} ${response.session}');
 
       await createProfile(
         displayName: googleUser.displayName ?? '',
@@ -152,25 +174,18 @@ class AuthenticationController extends GetxController {
         photoUrl: googleUser.photoUrl,
       );
 
-      final user = _supabase.auth.currentUser;
-      log('auth user $user');
-
-      CommonServices.setUser(
+      await CommonServices.setUser(
         userName: googleUser.displayName ?? '',
-        // userId: googleUser.id,
-        userId: _supabase.auth.currentUser!.id,
+        userId: user.id,
         email: googleUser.email,
       );
 
+      await _subscribeToTopicSafe(user.id);
       AppRoute.home.offAll();
-      isLoading.value = false;
-
-      await FirebaseMessaging.instance.subscribeToTopic(
-        _supabase.auth.currentUser!.id,
-      );
-      isLoading.value = false;
     } catch (e, stackTree) {
       log('google signin Error -> $e $stackTree');
+      customToast(message: 'Google sign-in failed. Please try again.');
+    } finally {
       isLoading.value = false;
     }
   }
@@ -203,13 +218,18 @@ class AuthenticationController extends GetxController {
   Future<void> logout() async {
     try {
       isButtonLoading.value = true;
-      await _googleSignIn.signOut();
+      try {
+        await _googleSignIn.signOut();
+      } catch (e) {
+        log('Google signOut skipped/failed: $e');
+      }
       await _supabase.auth.signOut();
-      CommonServices.clearData();
+      await CommonServices.clearData();
       AppRoute.splash.offAll();
     } catch (e) {
       log('error log out user account ${e.toString()}');
       customToast(message: 'Something went wrong!');
+    } finally {
       isButtonLoading.value = false;
     }
   }
@@ -223,28 +243,37 @@ class AuthenticationController extends GetxController {
       );
       log('delete ${response.data}');
 
-      final Map body = jsonDecode(response.data);
+      final raw = response.data;
+      final Map<String, dynamic> body = raw is Map
+          ? Map<String, dynamic>.from(raw)
+          : raw is String && raw.isNotEmpty
+          ? Map<String, dynamic>.from(jsonDecode(raw) as Map)
+          : const <String, dynamic>{};
 
       if (body['success'] == true) {
         final userId = _supabase.auth.currentUser?.id;
-
-        await _googleSignIn.signOut();
-        await _supabase.auth.signOut();
-
-        CommonServices.clearData();
-
-        isButtonLoading.value = false;
-        AppRoute.splash.offAll();
         if (userId != null) {
-          await FirebaseMessaging.instance.unsubscribeFromTopic(userId);
+          await _unsubscribeFromTopicSafe(userId);
         }
+
+        try {
+          await _googleSignIn.signOut();
+        } catch (e) {
+          log('Google signOut skipped/failed: $e');
+        }
+        await _supabase.auth.signOut();
+        await CommonServices.clearData();
+
+        AppRoute.splash.offAll();
       } else {
-        customToast(message: body['message'] ?? 'Failed to delete account');
-        isButtonLoading.value = false;
+        customToast(
+          message: body['message']?.toString() ?? 'Failed to delete account',
+        );
       }
     } catch (e) {
       log('error delete user account ${e.toString()}');
       customToast(message: 'Something went wrong!');
+    } finally {
       isButtonLoading.value = false;
     }
   }

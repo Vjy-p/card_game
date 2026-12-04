@@ -209,10 +209,15 @@ class TableWidget extends StatelessWidget {
                       child: RepaintBoundary(
                         child: Obx(() {
                           final table = controller.table;
-                          final animating =
-                              Get.find<GameAnimationController>().isAnimating;
+                          final animController =
+                              Get.isRegistered<GameAnimationController>()
+                              ? Get.find<GameAnimationController>()
+                              : null;
+                          final isBlocked =
+                              (animController?.isAnimating.value ?? false) ||
+                              (animController?.isDealing.value ?? false);
                           return IgnorePointer(
-                            ignoring: animating.value,
+                            ignoring: isBlocked,
                             child: UserWidget(
                               state: table.actionState,
                               selectedCard: table.selectedCard,

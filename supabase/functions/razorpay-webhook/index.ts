@@ -172,11 +172,16 @@ Deno.serve(async (req) => {
             throw new Error("Order amount or currency mismatch");
           }
           const coinsToAdd = Math.max(0, Number(payment.metadata?.coins ?? 0));
+          const orderPaymentId =
+            payload?.payload?.payment?.entity?.id ??
+            order?.payments?.items?.[0]?.id ??
+            payment.razorpay_payment_id ??
+            "";
           const { data: fulfillResult, error: fulfillError } =
             await supabaseAdmin.rpc("fulfill_payment_and_credit_coins", {
               p_payment_id: payment.id,
               p_user_id: payment.user_id,
-              p_razorpay_payment_id: payment.razorpay_payment_id ?? "",
+              p_razorpay_payment_id: orderPaymentId,
               p_signature: "",
               p_razorpay_status: "paid",
               p_payment_method: payment.payment_method ?? null,
@@ -198,13 +203,17 @@ Deno.serve(async (req) => {
           .eq("razorpay_payment_id", razorpayPaymentId)
           .maybeSingle();
         if (payment) {
-          await supabaseAdmin.rpc("process_payment_refund_clawback", {
-            p_payment_id: payment.id,
-            p_razorpay_refund_id: razorpayRefundId,
-            p_amount: Number(refundEntity.amount ?? 0),
-            p_refund_status:
-              eventType === "refund.processed" ? "processed" : "failed",
-          });
+          const { data: clawbackResult, error: clawbackError } =
+            await supabaseAdmin.rpc("process_payment_refund_clawback", {
+              p_payment_id: payment.id,
+              p_razorpay_refund_id: razorpayRefundId,
+              p_amount: Number(refundEntity.amount ?? 0),
+              p_refund_status:
+                eventType === "refund.processed" ? "processed" : "failed",
+            });
+          if (clawbackError || clawbackResult?.success !== true) {
+            throw new Error("Refund clawback RPC failed");
+          }
         }
       }
     }

@@ -9,15 +9,100 @@ import 'package:card_game/features/offline/models/playing_card.dart';
 class AITurnDecisionEngine {
   const AITurnDecisionEngine();
 
-  // Groups a flat list of cards into groups by Rank for validation
-  List<List<PlayingCard>> _groupHandIntoSets(List<PlayingCard> hand) {
+  List<List<PlayingCard>>? _buildWinningSets13({
+    required List<PlayingCard> cards13,
+    required PlayingCard joker,
+    required bool isJokerUnlocked,
+  }) {
+    if (cards13.length != 13) return null;
+
+    final List<PlayingCard> jokers = isJokerUnlocked
+        ? cards13.where((c) => c.rank == joker.rank).toList()
+        : const <PlayingCard>[];
+    final List<PlayingCard> naturals = isJokerUnlocked
+        ? cards13.where((c) => c.rank != joker.rank).toList()
+        : List<PlayingCard>.from(cards13);
+
     final Map<CardRank, List<PlayingCard>> groups = {};
-    for (var card in hand) {
+    for (final card in naturals) {
       groups.putIfAbsent(card.rank, () => []).add(card);
     }
-    // Only return groups that are potentially valid sets (3 or 4 cards)
-    // RuleEngine.validateGame expects exactly 4 sets to return true
-    return groups.values.where((list) => list.length >= 3).toList();
+
+    // Break large natural rank groups (> 4, possible with 2+ decks) into 3/4-sized chunks.
+    final List<List<PlayingCard>> sets = [];
+    final List<List<PlayingCard>> incomplete = [];
+    for (final group in groups.values) {
+      var remaining = group.length;
+      var offset = 0;
+      while (remaining >= 6) {
+        sets.add(group.sublist(offset, offset + 3));
+        offset += 3;
+        remaining -= 3;
+      }
+      if (remaining == 5) {
+        sets.add(group.sublist(offset, offset + 3));
+        incomplete.add(group.sublist(offset + 3, offset + 5));
+      } else if (remaining == 3 || remaining == 4) {
+        sets.add(group.sublist(offset, offset + remaining));
+      } else if (remaining > 0) {
+        incomplete.add(group.sublist(offset, offset + remaining));
+      }
+    }
+
+    var jokerIndex = 0;
+    for (final partial in incomplete) {
+      final needed = 3 - partial.length;
+      if (jokerIndex + needed > jokers.length) return null;
+      sets.add([...partial, ...jokers.sublist(jokerIndex, jokerIndex + needed)]);
+      jokerIndex += needed;
+    }
+
+    // Use remaining jokers to expand a 3-card set to 4 or form a pure joker set.
+    var jokersLeft = jokers.length - jokerIndex;
+    while (jokersLeft >= 3 && sets.length < 4) {
+      final take = (jokersLeft == 4 && !sets.any((s) => s.length == 4)) ? 4 : 3;
+      sets.add(jokers.sublist(jokerIndex, jokerIndex + take));
+      jokerIndex += take;
+      jokersLeft -= take;
+    }
+
+    if (jokersLeft == 1) {
+      final idx3 = sets.indexWhere((s) => s.length == 3);
+      if (idx3 == -1) return null;
+      sets[idx3] = [...sets[idx3], jokers[jokerIndex]];
+      jokerIndex++;
+      jokersLeft = 0;
+    }
+
+    if (jokersLeft != 0 || sets.length != 4) return null;
+    return RuleEngine().validateGame(
+          sets: sets,
+          joker: joker,
+          isJokerUnlocked: isJokerUnlocked,
+        )
+        ? sets
+        : null;
+  }
+
+  PlayingCard? findWinningDiscard({
+    required List<PlayingCard> hand,
+    required PlayingCard? joker,
+    required bool isJokerUnlocked,
+  }) {
+    if (joker == null || hand.length != 14) return null;
+    for (int i = 0; i < hand.length; i++) {
+      final candidate = hand[i];
+      final remaining = [...hand.sublist(0, i), ...hand.sublist(i + 1)];
+      if (_buildWinningSets13(
+            cards13: remaining,
+            joker: joker,
+            isJokerUnlocked: isJokerUnlocked,
+          ) !=
+          null) {
+        return candidate;
+      }
+    }
+    return null;
   }
 
   bool canDeclareWin({
@@ -26,33 +111,41 @@ class AITurnDecisionEngine {
     required bool isJokerUnlocked,
   }) {
     if (hand.isEmpty || joker == null) return false;
-
-    // Simulate the hand after a discard (usually winning hand is checked on 13 cards)
-    // We group them and see if they satisfy the 4-set requirement
-    final sets = _groupHandIntoSets(hand);
-
-    return RuleEngine().validateGame(
-      sets: sets,
-      joker: joker,
-      isJokerUnlocked: isJokerUnlocked,
-    );
+    if (hand.length == 13) {
+      return _buildWinningSets13(
+            cards13: hand,
+            joker: joker,
+            isJokerUnlocked: isJokerUnlocked,
+          ) !=
+          null;
+    }
+    if (hand.length == 14) {
+      return findWinningDiscard(
+            hand: hand,
+            joker: joker,
+            isJokerUnlocked: isJokerUnlocked,
+          ) !=
+          null;
+    }
+    return false;
   }
 
   List<PlayingCard> hasFourOfAKind(List<PlayingCard> hand) {
     final Map<CardRank, List<PlayingCard>> groups = {};
-    List<PlayingCard> fourthCard = [];
 
     for (var card in hand) {
       groups.putIfAbsent(card.rank, () => []).add(card);
     }
 
     for (var set in groups.values) {
-      if (set.length == 4 && RuleEngine().validate4thCard(cards: set)) {
-        fourthCard = List.from(set);
-        return fourthCard;
+      if (set.length >= 4) {
+        final candidate = set.sublist(0, 4);
+        if (RuleEngine().validate4thCard(cards: candidate)) {
+          return candidate;
+        }
       }
     }
-    return fourthCard;
+    return [];
   }
 
   /// Builds complete turn decision context from game state
@@ -77,7 +170,9 @@ class AITurnDecisionEngine {
       handAnalysis: handAnalysis,
       boardState: boardState,
       opponentAnalyses: opponents,
-      jokerRank: engine.state.hiddenJoker?.rank.toString() ?? 'unknown',
+      jokerRank: player.jokerUnlocked.value
+          ? (engine.state.hiddenJoker?.rank.toString() ?? 'unknown')
+          : 'unknown',
       jokerUnlocked: player.jokerUnlocked.value,
       visibleCards: [
         if (engine.deckManager.forwardCard != null)
@@ -150,6 +245,7 @@ class AITurnDecisionEngine {
   double _calculateThreatLevel(PlayerModel opponent, GameEngine engine) {
     final handSize = opponent.hand.length;
     final totalHands = engine.state.players.length;
+    if (totalHands < 2) return 0.5;
     final avgHandSize =
         engine.state.players.fold<int>(0, (sum, p) => sum + p.hand.length) ~/
         totalHands;
@@ -166,8 +262,9 @@ class AITurnDecisionEngine {
     // Seat position factor: closer to current turn = more immediate threat
     final currentPlayerSeat = engine.state.currentTurn;
     final seatDistance = (opponent.seat - currentPlayerSeat).abs();
-    final minDistance = seatDistance.clamp(1, totalHands ~/ 2);
-    final normalizedDistance = minDistance / (totalHands ~/ 2);
+    final halfPlayers = (totalHands ~/ 2).clamp(1, totalHands);
+    final minDistance = seatDistance.clamp(1, halfPlayers);
+    final normalizedDistance = minDistance / halfPlayers;
 
     // Closer opponents are more threatening (less time to prepare)
     threatScore += (1.0 - normalizedDistance) * 0.2;
@@ -224,10 +321,10 @@ class AITurnDecisionEngine {
       );
     }
 
-    // Check if it forms a pair
+    // Check if it forms a pair/set (avoid taking a 5th copy of an already-full 4-of-a-kind)
     final matchingCards =
         context.handAnalysis.rankFrequency[openCard.rank.toString()] ?? 0;
-    final formsSet = matchingCards > 0;
+    final formsSet = matchingCards > 0 && matchingCards < 4;
 
     if (formsSet) {
       final confidence =
@@ -290,9 +387,9 @@ class AITurnDecisionEngine {
 
     for (var group in groups.values) {
       if (group.length >= 4) {
-        // Use the rule engine to confirm this is a valid 4th-card set
-        if (RuleEngine().validate4thCard(cards: group)) {
-          locked.addAll(group);
+        final candidate = group.sublist(0, 4);
+        if (RuleEngine().validate4thCard(cards: candidate)) {
+          locked.addAll(candidate);
         }
       }
     }

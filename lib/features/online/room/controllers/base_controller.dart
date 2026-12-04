@@ -6,6 +6,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 abstract class BaseController extends GetxController {
   final RxBool isLoading = false.obs;
+  int _loadingCount = 0;
 
   final RxnString errorMessage = RxnString();
 
@@ -17,6 +18,7 @@ abstract class BaseController extends GetxController {
   }) async {
     try {
       if (showLoading) {
+        _loadingCount++;
         isLoading.value = true;
       }
 
@@ -28,16 +30,16 @@ abstract class BaseController extends GetxController {
       log('error $e, $stackTree');
       hasError.value = true;
       errorMessage.value = e.toString();
-      if (e.toString().contains('PostgrestException') == true) {
-        final PostgrestException exceptionMessage = e as PostgrestException;
-        customToast(message: '${exceptionMessage.message}!');
+      if (e is PostgrestException) {
+        customToast(message: '${e.message}!');
       } else {
         customToast(message: 'Something went wrong!');
       }
       return null;
     } finally {
       if (showLoading) {
-        isLoading.value = false;
+        _loadingCount = (_loadingCount - 1).clamp(0, 1 << 20);
+        isLoading.value = _loadingCount > 0;
       }
     }
   }

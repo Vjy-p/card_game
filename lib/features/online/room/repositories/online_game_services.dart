@@ -173,6 +173,54 @@ class OnlineGameService extends GetxService {
     });
   }
 
+  Future<int?> getDrawPileCount({required String roomId}) async {
+    try {
+      final response = await _supabase.rpc(
+        'get_draw_pile_count',
+        params: {'p_room_id': roomId},
+      );
+      if (response is int) return response;
+      return int.tryParse(response?.toString() ?? '');
+    } catch (e, stackTrace) {
+      log(
+        'OnlineGameService.getDrawPileCount failed: $e',
+        stackTrace: stackTrace,
+      );
+      return null;
+    }
+  }
+
+  Future<void> heartbeatPresence({required String roomId}) async {
+    try {
+      await _supabase.rpc(
+        'heartbeat_game_presence',
+        params: {'p_room_id': roomId},
+      );
+    } catch (e, stackTrace) {
+      log(
+        'OnlineGameService.heartbeatPresence failed: $e',
+        stackTrace: stackTrace,
+      );
+    }
+  }
+
+  Future<void> leaveGame({
+    required String roomId,
+    required int expectedRevision,
+  }) async {
+    try {
+      await _supabase.rpc(
+        'leave_game',
+        params: {
+          'p_room_id': roomId,
+          'p_expected_revision': expectedRevision,
+        },
+      );
+    } catch (e, stackTrace) {
+      log('OnlineGameService.leaveGame failed: $e', stackTrace: stackTrace);
+    }
+  }
+
   Future<CardModel?> getRoomJoker({required String roomId}) async {
     try {
       final response = Map<String, dynamic>.from(
@@ -236,7 +284,7 @@ class OnlineGameService extends GetxService {
     );
   }
 
-  Future<void> discardCard({
+  Future<bool> discardCard({
     required String roomId,
     required String cardId,
   }) async {
@@ -245,9 +293,11 @@ class OnlineGameService extends GetxService {
         'discard_card',
         params: {'p_room_id': roomId, 'p_card_id': int.parse(cardId)},
       );
+      return true;
     } catch (e, stackTrace) {
       customToast(message: e.toString());
       log('Error discard $e', stackTrace: stackTrace);
+      return false;
     }
   }
 
@@ -259,7 +309,10 @@ class OnlineGameService extends GetxService {
       log('room id $roomId');
       await _supabase.rpc(
         'reorder_hand',
-        params: {'p_room_id': roomId, 'p_card_ids': cardIds},
+        params: {
+          'p_room_id': roomId,
+          'p_card_ids': cardIds.map((id) => int.tryParse(id) ?? id).toList(),
+        },
       );
     } catch (e, stackTrace) {
       customToast(message: e.toString());

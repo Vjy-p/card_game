@@ -145,6 +145,16 @@ class GameEngine {
   void timeout() {
     _ensureStarted();
 
+    final seat = _turnManager.currentPlayer;
+    if (_turnManager.waitingForPass) {
+      final player = _state.players[seat];
+      if (player.hand.isNotEmpty) {
+        final discarded = player.hand.removeLast();
+        _deckManager.passCard(card: discarded, playerSeat: seat);
+        _state.forwardCard = discarded;
+      }
+    }
+
     _turnManager.timeout();
 
     _state.currentTurn = _turnManager.currentPlayer;

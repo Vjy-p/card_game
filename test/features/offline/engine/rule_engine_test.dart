@@ -197,6 +197,53 @@ void main() {
         isFalse,
       );
     });
+
+    test('rejects 12-card or duplicate-card declarations', () {
+      final sets12 = [
+        [
+          makeCard('1', CardRank.two, CardSuit.hearts),
+          makeCard('2', CardRank.two, CardSuit.diamonds),
+          makeCard('3', CardRank.two, CardSuit.spades),
+        ],
+        [
+          makeCard('4', CardRank.three, CardSuit.hearts),
+          makeCard('5', CardRank.three, CardSuit.diamonds),
+          makeCard('6', CardRank.three, CardSuit.spades),
+        ],
+        [
+          makeCard('7', CardRank.four, CardSuit.hearts),
+          makeCard('8', CardRank.four, CardSuit.diamonds),
+          makeCard('9', CardRank.four, CardSuit.spades),
+        ],
+        [
+          makeCard('10', CardRank.five, CardSuit.hearts),
+          makeCard('11', CardRank.five, CardSuit.diamonds),
+          makeCard('12', CardRank.five, CardSuit.spades),
+        ],
+      ];
+
+      expect(
+        ruleEngine.validateGame(
+          sets: sets12,
+          joker: joker,
+          isJokerUnlocked: false,
+        ),
+        isFalse,
+      );
+
+      final duplicateSets = [
+        ...sets12.sublist(0, 3),
+        [...sets12[3], makeCard('1', CardRank.five, CardSuit.clubs)],
+      ];
+      expect(
+        ruleEngine.validateGame(
+          sets: duplicateSets,
+          joker: joker,
+          isJokerUnlocked: false,
+        ),
+        isFalse,
+      );
+    });
   });
 
   group('RuleEngine - getScore', () {
@@ -228,6 +275,31 @@ void main() {
       // 3 kings: +20
       // isShowCalledPlayer: +40
       expect(score, equals(80));
+    });
+
+    test('does not double-count fourthCards inside hand and scores locked joker rank naturally', () {
+      final fourthCards = [
+        makeCard('1', CardRank.nine, CardSuit.hearts),
+        makeCard('2', CardRank.nine, CardSuit.diamonds),
+        makeCard('3', CardRank.nine, CardSuit.spades),
+        makeCard('4', CardRank.nine, CardSuit.clubs),
+      ];
+      final handWithFourthAndLockedJokerPair = [
+        ...fourthCards,
+        makeCard('5', CardRank.ace, CardSuit.hearts),
+        makeCard('6', CardRank.ace, CardSuit.diamonds),
+      ];
+
+      final score = ruleEngine.getScore(
+        cards: handWithFourthAndLockedJokerPair,
+        fourthCards: fourthCards,
+        joker: joker,
+        isJokerUnlocked: false,
+        isShowCalledPlayer: false,
+      );
+
+      // fourthCard: +20 (counted once), locked ace pair: +10
+      expect(score, equals(30));
     });
   });
 }

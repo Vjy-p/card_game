@@ -104,7 +104,7 @@ Deno.serve(async (req) => {
       console.error("Razorpay refund failed:", razorpayData);
       await supabaseAdmin
         .from("payments")
-        .update({ refund_requested_at: null, status: "refund_failed" })
+        .update({ refund_requested_at: null })
         .eq("id", claimedPayment.id);
       return json({ error: "razorpay_refund_failed" }, razorpayResponse.status);
     }
@@ -131,16 +131,30 @@ Deno.serve(async (req) => {
 
     if (refundError) {
       console.error("Refund database error:", refundError);
+      await supabaseAdmin
+        .from("payments")
+        .update({ status: "refund_pending" })
+        .eq("id", claimedPayment.id);
       return json({ error: "refund_record_failed" }, 500);
     }
 
     if (razorpayData.status === "processed") {
-      await supabaseAdmin.rpc("process_payment_refund_clawback", {
-        p_payment_id: claimedPayment.id,
-        p_razorpay_refund_id: razorpayData.id,
-        p_amount: refundAmount,
-        p_refund_status: "processed",
-      });
+      const { error: clawbackError } = await supabaseAdmin.rpc(
+        "process_payment_refund_clawback",
+        {
+          p_payment_id: claimedPayment.id,
+          p_razorpay_refund_id: razorpayData.id,
+          p_amount: refundAmount,
+          p_refund_status: "processed",
+        },
+      );
+      if (clawbackError) {
+        console.error("Refund clawback failed:", clawbackError);
+        await supabaseAdmin
+          .from("payments")
+          .update({ status: "refund_pending" })
+          .eq("id", claimedPayment.id);
+      }
     } else {
       await supabaseAdmin
         .from("payments")

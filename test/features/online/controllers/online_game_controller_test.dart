@@ -39,6 +39,7 @@ class _FakeOnlineGameService extends Fake implements OnlineGameService {
 
   int drawDeckCalls = 0;
   int discardCalls = 0;
+  bool discardResult = true;
   bool unlockResult = true;
   bool declareResult = true;
   @override
@@ -74,11 +75,12 @@ class _FakeOnlineGameService extends Fake implements OnlineGameService {
   }
 
   @override
-  Future<void> discardCard({
+  Future<bool> discardCard({
     required String roomId,
     required String cardId,
   }) async {
     discardCalls++;
+    return discardResult;
   }
 
   @override
@@ -606,6 +608,73 @@ void main() {
       await Future<void>.delayed(Duration.zero);
 
       expect(ads.showCalls, 1);
+    },
+  );
+
+  test(
+    'discardCard does not trigger flight on failure and watchMyHand preserves pilePosition order',
+    () async {
+      final snap = _buildSnapshot(2, localId: 'p1');
+      final controller = Get.put(
+        OnlineGameController(
+          'room_1',
+          'p1',
+          snap.toRawJson(),
+          service: service,
+        ),
+      );
+      final recordedFlights = <CardFlight>[];
+      controller.attachFlightRunner((flight) async {
+        recordedFlights.add(flight);
+      });
+
+      final hand = List.generate(
+        14,
+        (i) => CardModel(
+          id: '${i + 1}',
+          suit: Suit.spades,
+          rank: 13 - (i % 13),
+          zone: 'player_hand',
+          pilePosition: i,
+        ),
+      );
+      service.handStream.add(hand);
+      await Future<void>.delayed(Duration.zero);
+      expect(controller.myHand.map((c) => c.pilePosition).toList(), [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+      ]);
+
+      controller.roomState.value = {
+        'current_player_id': 'p1',
+        'turn_phase': 'must_discard',
+        'game_status': 'playing',
+      };
+      service.discardResult = false;
+      await controller.discardCard(cardId: '1');
+      expect(recordedFlights, isEmpty);
+
+      final parsedPlayer = OnlinePlayerModel.fromJson({
+        'id': 1,
+        'display_name': 'Winner',
+        'seat_index': 0,
+        'score': 0,
+        'final_rank': 1,
+        'cards': [null],
+      });
+      expect(parsedPlayer.cards, isEmpty);
     },
   );
 }

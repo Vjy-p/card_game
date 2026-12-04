@@ -32,7 +32,7 @@ extension AppRouteNavigation on AppRoute {
 
     if (pathParams != null) {
       pathParams.forEach((key, value) {
-        route = route.replaceAll(':$key', value);
+        route = route.replaceAll(':$key', Uri.encodeComponent(value));
       });
     }
 
@@ -47,7 +47,7 @@ extension AppRouteNavigation on AppRoute {
 
     if (pathParams != null) {
       pathParams.forEach((key, value) {
-        route = route.replaceAll(':$key', value);
+        route = route.replaceAll(':$key', Uri.encodeComponent(value));
       });
     }
 

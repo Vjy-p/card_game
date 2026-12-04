@@ -45,10 +45,10 @@ class _OnlineRankingScreenState extends State<OnlineRankingScreen> {
     return GetBuilder<OnlineGameController>(
       builder: (controller) {
         if (controller.isWinner.value && !confettiPlaying) {
-          confettiController.play();
+          confettiPlaying = true;
           WidgetsBinding.instance.addPostFrameCallback((_) {
             if (!mounted) return;
-            setState(() => confettiPlaying = true);
+            confettiController.play();
           });
         }
         return Stack(

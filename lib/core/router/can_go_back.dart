@@ -7,11 +7,12 @@ import 'package:get/get.dart';
 
 class CanGoBack {
   static void go() {
+    final context = Get.context;
+    final canPop = context != null && Navigator.canPop(context);
     log(
-      'can go back ${Navigator.canPop(Get.context!)} ${Get.previousRoute} ${Get.previousRoute.isNotEmpty} ',
+      'can go back $canPop ${Get.previousRoute} ${Get.previousRoute.isNotEmpty} ',
     );
-    if (Navigator.canPop(Get.context!) ||
-        ((Get.previousRoute.isNotEmpty || Get.previousRoute.isNotEmpty))) {
+    if (canPop) {
       Get.back();
     } else {
       if (CommonServices.getUserId().isNotEmpty) {

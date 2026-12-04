@@ -25,6 +25,7 @@ class _OnlineFourthCardBottomsheetState
   late List<CardModel> availableCards;
   List<CardModel> cardSets = [];
   bool _isShowing = false;
+  bool _isSubmitting = false;
 
   @override
   void initState() {
@@ -165,7 +166,7 @@ class _OnlineFourthCardBottomsheetState
                   children: [
                     Expanded(
                       child: ActionButton(
-                        onPressed: () => Get.back(),
+                        onPressed: _isSubmitting ? null : () => Navigator.pop(context),
                         label: 'Back',
                         icon: const Icon(Icons.arrow_back_ios, size: 18),
                       ),
@@ -173,17 +174,28 @@ class _OnlineFourthCardBottomsheetState
                     Expanded(
                       child: ActionButton(
                         highlighted: readyToUnlock,
-                        onPressed: () async {
-                          final bool resp = await controller.unlockJoker(
-                            cardSets,
-                          );
-                          if (resp) {
-                            log('4th card succesfull');
-                            Get.back();
-                          } else {
-                            customToast(message: 'Wrong 4th cards');
-                          }
-                        },
+                        onPressed: (!readyToUnlock || _isSubmitting)
+                            ? null
+                            : () async {
+                                final navigator = Navigator.of(context);
+                                setState(() => _isSubmitting = true);
+                                try {
+                                  final bool resp = await controller.unlockJoker(
+                                    cardSets,
+                                  );
+                                  if (!mounted) return;
+                                  if (resp) {
+                                    log('4th card succesfull');
+                                    navigator.pop();
+                                  } else if (!controller.hasError.value) {
+                                    customToast(message: 'Wrong 4th cards');
+                                  }
+                                } finally {
+                                  if (mounted) {
+                                    setState(() => _isSubmitting = false);
+                                  }
+                                }
+                              },
                         label: 'Unlock',
                         icon: Icon(
                           Icons.check_circle,

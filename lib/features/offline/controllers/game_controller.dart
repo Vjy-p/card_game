@@ -2,6 +2,7 @@ import 'dart:developer';
 
 import 'package:card_game/core/services/common_services.dart';
 import 'package:card_game/features/ads/controllers/ads_controller.dart';
+import 'package:card_game/features/offline/ai/ai_move.dart';
 import 'package:card_game/features/offline/controllers/ai_controller.dart';
 import 'package:card_game/features/offline/controllers/animations/game_animation_controller.dart';
 import 'package:card_game/features/offline/engine/game_engine.dart';
@@ -34,8 +35,12 @@ class GameController extends GetxController {
   final bool autoInitialize;
   late final AIController _aiController;
   String gameSessionId = DateTime.now().microsecondsSinceEpoch.toString();
+  String? _winnerId;
   AdsController get adsController =>
-      _adsController ?? Get.find<AdsController>();
+      _adsController ??
+      (Get.isRegistered<AdsController>()
+          ? Get.find<AdsController>()
+          : Get.put(AdsController()));
 
   final Rx<TableViewState> _table = TableViewState.initial().obs;
 
@@ -47,7 +52,8 @@ class GameController extends GetxController {
   final Rx<PlayingCard?> _selectedCard = Rx<PlayingCard?>(null);
 
   PlayingCard? get selectedCard => _selectedCard.value;
-  PlayingCard? get openCard => _engine.deckManager.openCard;
+  PlayingCard? get openCard =>
+      _engine.isStarted ? _engine.deckManager.openCard : null;
 
   ConfettiController confettiController = ConfettiController(
     duration: const Duration(seconds: 5),
@@ -292,7 +298,7 @@ class GameController extends GetxController {
       );
 
       if (value) {
-        // players.first;
+        _winnerId = players.first.id;
         sortCards();
         _engine.endGame(players: players);
         for (int i = 0; i < players.length; i++) {
@@ -347,7 +353,7 @@ class GameController extends GetxController {
             cardCount: e.hand.length,
             isCurrentTurn: _engine.turnManager.currentPlayer == e.seat,
             isThinking: e.isThinking,
-            hasWon: false,
+            hasWon: e.id == _winnerId,
             score: e.score,
             isJokerUnlocked: e.jokerUnlocked.value,
           ),
@@ -471,7 +477,23 @@ class GameController extends GetxController {
         final PlayerModel aiPlayer = players[currentAiSeat];
 
         // 1. Tell AI to play its turn and GET the move it made
-        final move = await _aiController.playTurn(aiPlayer);
+        final AIMove move;
+        try {
+          move = await _aiController.playTurn(aiPlayer);
+        } catch (e, stackTree) {
+          aiPlayer.isThinking = false;
+          log('Error AI turn $e $stackTree');
+          if (session != gameSessionId || !_engine.isStarted) return;
+          if (_engine.deckManager.closedDeckCount == 0 &&
+              _engine.deckManager.passedHistoryCount == 0 &&
+              _engine.deckManager.forwardCard == null) {
+            _processGameOver(null);
+            return;
+          }
+          _engine.timeout();
+          refreshTable();
+          continue;
+        }
 
         if (session != gameSessionId ||
             !_engine.isStarted ||
@@ -508,8 +530,9 @@ class GameController extends GetxController {
     }
   }
 
-  void _processGameOver(PlayerModel winner) {
+  void _processGameOver(PlayerModel? winner) {
     try {
+      _winnerId = winner?.id;
       // 2. Set engine to finished
       _engine.endGame(players: players);
 
@@ -520,7 +543,7 @@ class GameController extends GetxController {
           joker: table.hiddenJoker!,
           isJokerUnlocked: p.jokerUnlocked.value,
           fourthCards: p.fourthCard,
-          isShowCalledPlayer: p.id == winner.id,
+          isShowCalledPlayer: winner != null && p.id == winner.id,
         );
         p.score = score;
 
@@ -536,7 +559,7 @@ class GameController extends GetxController {
       winners = List.from(players);
       winners.sort((a, b) => b.score.compareTo(a.score));
 
-      log('Game Over! Winner: ${winner.name}');
+      log('Game Over! Winner: ${winner?.name ?? 'Deck Exhausted'}');
       adsController.showInterstitialAd();
       updateUserScore();
       // confettiController.play();
@@ -583,16 +606,10 @@ class GameController extends GetxController {
     super.onClose();
   }
 
-  @override
-  void dispose() {
-    clearData();
-    confettiController.dispose();
-    super.dispose();
-  }
-
   void clearData() {
     try {
       gameSessionId = '';
+      _winnerId = null;
       confettiController.stop();
       _animController?.reset();
 

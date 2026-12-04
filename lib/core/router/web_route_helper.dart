@@ -10,25 +10,19 @@ class WebRouteHelper {
     }
 
     final path = Uri.base.path;
-    final String queryParams = Uri.base.query; //
+    final String queryParams = Uri.base.query;
     log('web base url $path query $queryParams');
 
-    // GitHub Pages base path:
-    // https://vjy-p.github.io/card_game/...
-    // const basePath = '/card_game';
+    final target = '$path?$queryParams'.toLowerCase();
 
-    var route = queryParams;
-
-    if (route.contains('privacy')) {
-      route = AppRoute.privacy.path;
-    } else if (route.contains('terms')) {
-      route = AppRoute.terms.path;
-    } else if (route.contains('delete')) {
-      route = AppRoute.delete.path;
+    if (target.contains('privacy')) {
+      return AppRoute.privacy.path;
+    } else if (target.contains('terms')) {
+      return AppRoute.terms.path;
+    } else if (target.contains('delete')) {
+      return AppRoute.delete.path;
     } else {
-      route = AppRoute.splash.path;
+      return AppRoute.splash.path;
     }
-
-    return route;
   }
 }

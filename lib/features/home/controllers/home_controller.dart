@@ -1,3 +1,5 @@
+import 'dart:developer';
+
 import 'package:card_game/features/home/models/home_state.dart';
 import 'package:card_game/features/online/room/controllers/room_controller.dart';
 import 'package:card_game/features/online/room/models/online_table_entities.dart';
@@ -32,9 +34,17 @@ class HomeController extends GetxController {
 
   Future<void> discoverSessions() async {
     if (!Get.isRegistered<RoomController>()) return;
-    final rooms = Get.find<RoomController>();
-    await rooms.discoverSessions();
-    rejoinableSessions.assignAll(rooms.rejoinableSessions);
+    try {
+      final rooms = Get.find<RoomController>();
+      await rooms.discoverSessions();
+      rejoinableSessions.assignAll(rooms.rejoinableSessions);
+    } catch (e, stackTrace) {
+      error.value = e.toString();
+      log(
+        'HomeController.discoverSessions failed: $e',
+        stackTrace: stackTrace,
+      );
+    }
   }
 
   void beginAction(HomePrimaryAction action) {

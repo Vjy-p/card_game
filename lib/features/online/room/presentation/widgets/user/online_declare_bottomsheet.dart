@@ -29,6 +29,7 @@ class _OnlineDeclareBottomsheetState extends State<OnlineDeclareBottomsheet> {
   late List<CardModel> availableCards;
   List<List<CardModel>> cardSets = List.generate(4, (_) => []);
   bool _isShowing = false;
+  bool _isSubmitting = false;
   int _activeSetIndex = 0;
 
   @override
@@ -220,7 +221,7 @@ class _OnlineDeclareBottomsheetState extends State<OnlineDeclareBottomsheet> {
                   children: [
                     Expanded(
                       child: ActionButton(
-                        onPressed: () => Get.back(),
+                        onPressed: _isSubmitting ? null : () => Navigator.pop(context),
                         label: 'Back',
                         icon: const Icon(Icons.arrow_back_ios, size: 18),
                       ),
@@ -228,17 +229,35 @@ class _OnlineDeclareBottomsheetState extends State<OnlineDeclareBottomsheet> {
                     Expanded(
                       child: ActionButton(
                         highlighted: readyToDeclare,
-                        onPressed: () async {
-                          final bool resp = await controller.endGame(
-                            sets: cardSets,
-                          );
-                          if (resp) {
-                            log('you won the game');
-                            Get.back();
-                          } else {
-                            customToast(message: 'Wrong sets');
-                          }
-                        },
+                        onPressed: (!readyToDeclare || _isSubmitting)
+                            ? null
+                            : () async {
+                                final navigator = Navigator.of(context);
+                                final sheetRoute = ModalRoute.of(context);
+                                setState(() => _isSubmitting = true);
+                                try {
+                                  final bool resp = await controller.endGame(
+                                    sets: cardSets,
+                                  );
+                                  if (!mounted) return;
+                                  if (resp) {
+                                    log('you won the game');
+                                    if (sheetRoute != null && sheetRoute.isActive) {
+                                      if (sheetRoute.isCurrent) {
+                                        navigator.pop();
+                                      } else {
+                                        navigator.removeRoute(sheetRoute);
+                                      }
+                                    }
+                                  } else if (!controller.hasError.value) {
+                                    customToast(message: 'Wrong sets');
+                                  }
+                                } finally {
+                                  if (mounted) {
+                                    setState(() => _isSubmitting = false);
+                                  }
+                                }
+                              },
                         label: 'Declare',
                         icon: Icon(
                           Icons.check_circle,

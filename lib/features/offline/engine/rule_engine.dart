@@ -20,10 +20,19 @@ class RuleEngine {
   }) {
     if (sets.length != 4) return false;
 
+    int totalCards = 0;
+    final Set<String> seenIds = <String>{};
+
     for (int i = 0; i < sets.length; i++) {
       final set = sets[i];
       final len = set.length;
       if (len != 3 && len != 4) return false;
+      totalCards += len;
+      for (final card in set) {
+        if (!seenIds.add(card.id)) {
+          return false;
+        }
+      }
 
       if (!isJokerUnlocked) {
         final firstRank = set.first.rank.value;
@@ -50,7 +59,7 @@ class RuleEngine {
         }
       }
     }
-    return true;
+    return totalCards == 13 && seenIds.length == 13;
   }
 
   int getScore({
@@ -61,19 +70,35 @@ class RuleEngine {
     required bool isShowCalledPlayer,
   }) {
     int score = 0;
-    final Map<int, List<PlayingCard>> sets = groupBy(cards, (v) => v.rank.value);
-
-    final List<PlayingCard> jokerCards = sets[joker.rank.value] ?? [];
-    int jokerCounts = jokerCards.length;
     final bool fourthCard = fourthCards.length == 4;
+    final Set<String> fourthIds = fourthCard
+        ? fourthCards.map((c) => c.id).toSet()
+        : const <String>{};
+    final List<PlayingCard> remainingCards = fourthIds.isEmpty
+        ? cards
+        : cards.where((c) => !fourthIds.contains(c.id)).toList();
 
-    sets.remove(joker.rank.value);
+    final Map<int, List<PlayingCard>> sets = groupBy(
+      remainingCards,
+      (v) => v.rank.value,
+    );
+
+    int jokerCounts = 0;
+    if (isJokerUnlocked) {
+      final List<PlayingCard> jokerCards = sets[joker.rank.value] ?? [];
+      jokerCounts = jokerCards.length;
+      sets.remove(joker.rank.value);
+    }
     if (fourthCard) {
       score += 20;
     }
 
     for (final val in sets.keys) {
-      final int valCount = sets[val]?.length ?? 0;
+      int valCount = sets[val]?.length ?? 0;
+      while (valCount > 9) {
+        score += 20;
+        valCount -= 3;
+      }
 
       if (valCount == 9) {
         score += 60;

@@ -227,15 +227,15 @@ class CenterArea extends StatelessWidget {
         final forward = controller.table.forwardCard;
         final suppressedId = anim?.suppressedOpenCardId.value;
         final visibleCard = forward != null && suppressedId == forward.id
-            ? (anim?.fallbackOpenCard ?? controller.table.openCard)
-            : (forward ?? controller.table.openCard);
+            ? anim?.fallbackOpenCard
+            : forward;
         final isOpenEnabled =
             forward != null && suppressedId != forward.id && canTakeOpen;
 
         return visibleCard != null
             ? OpenPile(
                 card: visibleCard,
-                enabled: isOpenEnabled || (forward == null && canTakeOpen),
+                enabled: isOpenEnabled,
                 onTap: onTakeOpen,
               )
             : const DiscardStackPlaceholder(isVisible: true);

@@ -28,8 +28,13 @@ class SupabaseRoomRepository extends GetxService {
   Future<RoomLobbySnapshot> createRoom({required String displayName}) {
     return _run('createRoom', () async {
       final response = await _client.rpc(
-        'create_game_room',
-        params: {'p_display_name': displayName.trim()},
+        'create_table',
+        params: {
+          'p_display_name': displayName.trim(),
+          'p_table_name': 'Card Table',
+          'p_max_players': 4,
+          'p_visibility': 'private',
+        },
       );
       return _snapshot(response);
     });

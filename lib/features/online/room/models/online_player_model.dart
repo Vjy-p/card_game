@@ -23,15 +23,16 @@ class OnlinePlayerModel {
   final List<CardModel> cards;
 
   factory OnlinePlayerModel.fromJson(Map<String, dynamic> map) {
-    final cardsJson = (map['cards'] as List<dynamic>? ?? []);
+    final cardsJson = (map['cards'] as List<dynamic>? ?? const []);
 
     return OnlinePlayerModel(
       id: map['id'].toString(),
-      name: map['display_name'] ?? '',
-      seat: map['seat_index'] ?? 0,
-      score: map['score'] ?? 0,
-      rank: map['final_rank'] as int? ?? -1,
+      name: map['display_name']?.toString() ?? '',
+      seat: (map['seat_index'] as num?)?.toInt() ?? 0,
+      score: (map['score'] as num?)?.toInt() ?? 0,
+      rank: (map['final_rank'] as num?)?.toInt() ?? -1,
       cards: cardsJson
+          .whereType<Map>()
           .map((e) => CardModel.fromJson(Map<String, dynamic>.from(e)))
           .toList(),
     );

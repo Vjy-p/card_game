@@ -35,8 +35,11 @@ class AppBinding extends Bindings {
     // Get.lazyPut<RoomController>(() => RoomController(Get.find(), Get.find()));
     Get.lazyPut<RoomController>(() => RoomController(Get.find()), fenix: true);
     Get.lazyPut<SupabaseClient>(() => Supabase.instance.client, fenix: true);
-    Get.lazyPut<JoinTableController>(() => JoinTableController());
-    Get.lazyPut<CreateTableController>(() => CreateTableController());
+    Get.lazyPut<JoinTableController>(() => JoinTableController(), fenix: true);
+    Get.lazyPut<CreateTableController>(
+      () => CreateTableController(),
+      fenix: true,
+    );
     Get.lazyPut<AdsController>(() => AdsController(), fenix: true);
   }
 }

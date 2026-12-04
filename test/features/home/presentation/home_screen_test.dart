@@ -19,7 +19,7 @@ void main() {
   });
 
   testWidgets('shows the four primary game entry actions', (tester) async {
-    await tester.pumpWidget(GetMaterialApp(home: HomeScreen()));
+    await tester.pumpWidget(const GetMaterialApp(home: HomeScreen()));
     expect(find.text('Play Online'), findsOneWidget);
     expect(find.text('Create Private Table'), findsOneWidget);
     expect(find.text('Join Table'), findsOneWidget);
@@ -35,7 +35,7 @@ void main() {
         getPages: [
           GetPage(
             name: AppRoute.home.path,
-            page: () => HomeScreen(),
+            page: () => const HomeScreen(),
           ),
           GetPage(
             name: AppRoute.publicMatchmaking.path,
@@ -55,7 +55,7 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
-    await tester.pumpWidget(GetMaterialApp(home: HomeScreen()));
+    await tester.pumpWidget(const GetMaterialApp(home: HomeScreen()));
     await tester.pump();
     expect(tester.takeException(), isNull);
   });
@@ -69,7 +69,7 @@ void main() {
         getPages: [
           GetPage(
             name: AppRoute.home.path,
-            page: () => HomeScreen(),
+            page: () => const HomeScreen(),
           ),
           GetPage(
             name: AppRoute.privacy.path,
@@ -113,5 +113,22 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(TermsConditionsScreen), findsOneWidget);
     expect(find.text('Terms of Use'), findsOneWidget);
+  });
+
+  testWidgets('openExitDialog returns false cleanly on barrier dismissal', (
+    tester,
+  ) async {
+    const screen = HomeScreen();
+    await tester.pumpWidget(const GetMaterialApp(home: screen));
+    await tester.pumpAndSettle();
+
+    final future = screen.openExitDialog();
+    await tester.pumpAndSettle();
+    expect(find.text('Are you sure to exit?'), findsOneWidget);
+
+    await tester.tapAt(const Offset(5, 5));
+    await tester.pumpAndSettle();
+    expect(await future, isFalse);
+    expect(tester.takeException(), isNull);
   });
 }

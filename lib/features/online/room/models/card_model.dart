@@ -72,12 +72,12 @@ class CardModel {
         (e) => e.name == (map['suit']?.toString().toLowerCase() ?? 'joker'),
         orElse: () => Suit.joker,
       ),
-      rank: map['rank'] as int? ?? 0,
+      rank: (map['rank'] as num?)?.toInt() ?? 0,
       // Mapping snake_case from DB to camelCase in Flutter
-      isWildJoker: map['is_wild_joker'] ?? false,
-      zone: map['zone'] ?? '',
+      isWildJoker: map['is_wild_joker'] == true,
+      zone: map['zone']?.toString() ?? '',
       ownerPlayerId: map['owner_player_id']?.toString(),
-      pilePosition: map['pile_position'] as int?,
+      pilePosition: (map['pile_position'] as num?)?.toInt(),
     );
   }
 

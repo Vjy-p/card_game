@@ -29,7 +29,7 @@ class TableScreen extends GetView<OnlineGameController> {
         if (didPop) return;
         final bool isExit = await openExitDialog();
         if (isExit) {
-          controller.clearData();
+          await controller.leaveGame();
           AppRoute.home.offAll();
         }
       },
@@ -44,7 +44,7 @@ class TableScreen extends GetView<OnlineGameController> {
             onTap: () async {
               final bool isExit = await openExitDialog();
               if (isExit) {
-                controller.clearData();
+                await controller.leaveGame();
                 AppRoute.home.offAll();
               }
             },
@@ -193,7 +193,7 @@ class TableScreen extends GetView<OnlineGameController> {
   }
 
   Future<bool> openExitDialog() async {
-    return await Get.dialog(
+    final result = await Get.dialog<bool>(
       Dialog(
         backgroundColor: AppColors.backgroundSecondary,
         insetPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
@@ -244,5 +244,6 @@ class TableScreen extends GetView<OnlineGameController> {
         ),
       ),
     );
+    return result ?? false;
   }
 }

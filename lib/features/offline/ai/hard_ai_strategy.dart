@@ -33,7 +33,9 @@ class HardAIStrategy extends AIStrategy {
         isJokerUnlocked: player.jokerUnlocked.value,
       );
 
-      fourthCard = _decisionEngine.hasFourOfAKind(potentialHand);
+      fourthCard = player.jokerUnlocked.value
+          ? const []
+          : _decisionEngine.hasFourOfAKind(potentialHand);
 
       final bool completesFour = fourthCard.isNotEmpty;
 
@@ -70,12 +72,21 @@ class HardAIStrategy extends AIStrategy {
     );
 
     // 3. Select discard based on the FRESH context
-    final discard = _selectAdvancedDiscard(
-      hand: workingHand,
-      context: context,
-      engine: engine,
-      player: player,
-    );
+    final winningDiscard = leadsToWin
+        ? _decisionEngine.findWinningDiscard(
+            hand: workingHand,
+            joker: joker,
+            isJokerUnlocked: player.jokerUnlocked.value,
+          )
+        : null;
+    final discard =
+        winningDiscard ??
+        _selectAdvancedDiscard(
+          hand: workingHand,
+          context: context,
+          engine: engine,
+          player: player,
+        );
 
     // if (!leadsToWin && workingHand.length == 14 && !takeOpen) {
     //   leadsToWin = _decisionEngine.canDeclareWin(

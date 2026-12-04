@@ -29,7 +29,9 @@ class MediumAIStrategy extends AIStrategy {
         joker: engine.deckManager.hiddenJoker,
         isJokerUnlocked: player.jokerUnlocked.value,
       );
-      fourthCard = _decisionEngine.hasFourOfAKind(potentialHand);
+      fourthCard = player.jokerUnlocked.value
+          ? const []
+          : _decisionEngine.hasFourOfAKind(potentialHand);
 
       final bool completesFour = fourthCard.isNotEmpty;
 
@@ -47,9 +49,20 @@ class MediumAIStrategy extends AIStrategy {
       hand: workingHand,
     );
 
-    final discard = context.handAnalysis.pairedCards.isNotEmpty
-        ? _findLonelyCard(workingHand, context)
-        : _decisionEngine.recommendDiscard(hand: workingHand, context: context);
+    final winningDiscard = leadsToWin
+        ? _decisionEngine.findWinningDiscard(
+            hand: workingHand,
+            joker: engine.deckManager.hiddenJoker,
+            isJokerUnlocked: player.jokerUnlocked.value,
+          )
+        : null;
+    final discard = winningDiscard ??
+        (context.handAnalysis.pairedCards.isNotEmpty
+            ? _findLonelyCard(workingHand, context)
+            : _decisionEngine.recommendDiscard(
+                hand: workingHand,
+                context: context,
+              ));
 
     // if (!leadsToWin && workingHand.length == 14 && !takeOpen) {
     //   leadsToWin = _decisionEngine.canDeclareWin(

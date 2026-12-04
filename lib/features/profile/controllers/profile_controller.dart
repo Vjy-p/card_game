@@ -6,10 +6,16 @@ import 'package:get/get.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class ProfileController extends GetxController {
+  ProfileController({SupabaseClient? supabaseClient})
+    : _injectedSupabase = supabaseClient;
+
+  final SupabaseClient? _injectedSupabase;
+  SupabaseClient get _supabase => _injectedSupabase ?? Supabase.instance.client;
+
   bool isLoading = false;
   bool error = false;
 
-  final user = Supabase.instance.client.auth.currentUser;
+  User? get user => _supabase.auth.currentUser;
 
   UserModel? userDetails;
 
@@ -19,16 +25,24 @@ class ProfileController extends GetxController {
     super.onInit();
   }
 
-  Future getUserDetails() async {
+  Future<void> getUserDetails() async {
     try {
-      log('user id ${user?.id}');
+      final currentUser = user;
+      log('user id ${currentUser?.id}');
+      if (currentUser == null) {
+        isLoading = false;
+        error = true;
+        update();
+        return;
+      }
+
       isLoading = true;
       error = false;
       update();
-      final profile = await Supabase.instance.client
+      final profile = await _supabase
           .from('profiles')
           .select()
-          .eq('id', user!.id)
+          .eq('id', currentUser.id)
           .maybeSingle();
 
       if (profile != null) {

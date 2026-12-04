@@ -38,7 +38,9 @@ class EasyAIStrategy extends AIStrategy {
           isJokerUnlocked: player.jokerUnlocked.value,
         );
 
-        fourthCard = _decisionEngine.hasFourOfAKind(potentialHand);
+        fourthCard = player.jokerUnlocked.value
+            ? const []
+            : _decisionEngine.hasFourOfAKind(potentialHand);
 
         final bool completesFour = fourthCard.isNotEmpty;
 
@@ -61,24 +63,35 @@ class EasyAIStrategy extends AIStrategy {
 
     // 4. Discard Decision Logic
     final PlayingCard discard;
-    final lockedCards = _decisionEngine.getLockedCards(workingHand, context);
-    final eligibleCandidates = workingHand
-        .where((card) => !lockedCards.contains(card))
-        .toList();
-
-    final activeList = eligibleCandidates.isEmpty
-        ? workingHand
-        : eligibleCandidates;
-
-    if (_random.nextDouble() < 0.3) {
-      // 30% chance: completely random discard from current hand
-      discard = activeList[_random.nextInt(activeList.length)];
+    final winningDiscard = leadsToWin
+        ? _decisionEngine.findWinningDiscard(
+            hand: workingHand,
+            joker: engine.deckManager.hiddenJoker,
+            isJokerUnlocked: player.jokerUnlocked.value,
+          )
+        : null;
+    if (winningDiscard != null) {
+      discard = winningDiscard;
     } else {
-      // 70% chance: use evaluator with the fresh context
-      discard = _decisionEngine.recommendDiscard(
-        hand: workingHand,
-        context: context,
-      );
+      final lockedCards = _decisionEngine.getLockedCards(workingHand, context);
+      final eligibleCandidates = workingHand
+          .where((card) => !lockedCards.contains(card))
+          .toList();
+
+      final activeList = eligibleCandidates.isEmpty
+          ? workingHand
+          : eligibleCandidates;
+
+      if (_random.nextDouble() < 0.3) {
+        // 30% chance: completely random discard from current hand
+        discard = activeList[_random.nextInt(activeList.length)];
+      } else {
+        // 70% chance: use evaluator with the fresh context
+        discard = _decisionEngine.recommendDiscard(
+          hand: workingHand,
+          context: context,
+        );
+      }
     }
 
     //   if (!leadsToWin && workingHand.length == 14 && !takeOpen) {

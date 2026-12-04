@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:card_game/features/online/room/controllers/room_controller.dart';
 import 'package:card_game/features/online/room/models/online_table_entities.dart';
 import 'package:card_game/features/online/room/models/room_lobby_snapshot.dart';
+import 'package:card_game/features/online/room/models/room_lobby_snapshot_dto.dart';
 import 'package:card_game/features/online/room/repositories/supabase_room_repository.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
@@ -11,6 +12,8 @@ class _FakeRoomRepository extends Fake implements SupabaseRoomRepository {
   final revisionController = StreamController<int>.broadcast();
   int leaveCallCount = 0;
   int startCallCount = 0;
+  int fetchCount = 0;
+  bool returnPlayingOnFetch = false;
 
   static const hostPlayer = RoomLobbyPlayer(
     playerId: 'p1',
@@ -87,6 +90,20 @@ class _FakeRoomRepository extends Fake implements SupabaseRoomRepository {
 
   @override
   Future<RoomLobbySnapshot> fetchLobby({required String roomId}) async {
+    fetchCount++;
+    if (returnPlayingOnFetch) {
+      return const RoomLobbySnapshot(
+        roomId: 'room_1',
+        roomName: 'Sapphire Table',
+        joinCode: 'SAP123',
+        status: 'playing',
+        revision: 3,
+        players: [hostPlayer, guestPlayer],
+        localPlayerId: 'p1',
+        hostPlayer: hostPlayer,
+        maxPlayers: 4,
+      );
+    }
     return waitingSnapshot(asHost: true);
   }
 
@@ -191,5 +208,52 @@ void main() {
     expect(repo.leaveCallCount, 1);
     expect(controller.snapshot.value, isNull);
     expect(controller.startedRoomId.value, isNull);
+  });
+
+  test('resumeRoom on playing game does not re-subscribe to lobby revisions', () async {
+    repo.returnPlayingOnFetch = true;
+    final controller = Get.put(RoomController(repo));
+
+    final ok = await controller.resumeRoom('room_1');
+    expect(ok, isTrue);
+    expect(repo.fetchCount, 1);
+
+    repo.revisionController.add(4);
+    await Future<void>.delayed(Duration.zero);
+    expect(repo.fetchCount, 1);
+  });
+
+  test('RoomLobbySnapshotDto resolves hostPlayer from host_player map', () {
+    const dto = RoomLobbySnapshotDto({
+      'room_id': 'room_1',
+      'room_name': 'Table',
+      'join_code': 'ABC123',
+      'status': 'waiting',
+      'revision': 1,
+      'max_players': 4,
+      'local_player_id': 'p2',
+      'host_player': {'player_id': 'p2'},
+      'players': [
+        {
+          'player_id': 'p1',
+          'display_name': 'Guest',
+          'seat_index': 1,
+          'is_host': false,
+          'is_connected': true,
+          'is_ready': true,
+        },
+        {
+          'player_id': 'p2',
+          'display_name': 'Real Host',
+          'seat_index': 0,
+          'is_host': true,
+          'is_connected': true,
+          'is_ready': true,
+        },
+      ],
+    });
+    final snap = dto.toDomain();
+    expect(snap.hostPlayer.playerId, 'p2');
+    expect(snap.isLocalHost, isTrue);
   });
 }

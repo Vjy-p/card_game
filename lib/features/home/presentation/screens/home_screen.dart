@@ -18,12 +18,11 @@ import 'package:card_game/features/online/create_table/controller/create_table_c
 import 'package:card_game/features/online/room/controllers/join_table_controller.dart';
 import 'package:card_game/features/online/room/controllers/room_controller.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 
-class HomeScreen extends StatelessWidget {
-  HomeScreen({super.key});
-
-  final controller = Get.find<HomeController>();
+class HomeScreen extends GetView<HomeController> {
+  const HomeScreen({super.key});
 
   void _handleAction(HomePrimaryAction action) {
     if (controller.isBusy) return;
@@ -79,7 +78,7 @@ class HomeScreen extends StatelessWidget {
         if (didPop) return;
         final bool isExit = await openExitDialog();
         if (isExit) {
-          Get.back();
+          await SystemNavigator.pop();
         }
       },
       child: Scaffold(
@@ -226,19 +225,18 @@ class HomeScreen extends StatelessWidget {
                                                     .snapshot
                                                     .value
                                               : null;
+                                          if (snap == null) return;
                                           AppRoute.gameTable.go(
                                             pathParams: {
                                               'gameId': session.roomId,
                                             },
-                                            queryParams: snap == null
-                                                ? null
-                                                : {
-                                                    'roomId': snap.roomId,
-                                                    'localPlayerId':
-                                                        snap.localPlayerId,
-                                                    'snapshotString': snap
-                                                        .toRawJson(),
-                                                  },
+                                            queryParams: {
+                                              'roomId': snap.roomId,
+                                              'localPlayerId':
+                                                  snap.localPlayerId,
+                                              'snapshotString': snap
+                                                  .toRawJson(),
+                                            },
                                           );
                                         } else {
                                           session.isHost
@@ -399,7 +397,7 @@ class HomeScreen extends StatelessWidget {
   }
 
   Future<bool> openExitDialog() async {
-    return await Get.dialog(
+    final result = await Get.dialog<bool>(
       Dialog(
         backgroundColor: AppColors.backgroundSecondary,
         insetPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
@@ -450,5 +448,6 @@ class HomeScreen extends StatelessWidget {
         ),
       ),
     );
+    return result ?? false;
   }
 }

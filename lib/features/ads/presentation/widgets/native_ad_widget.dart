@@ -23,7 +23,7 @@ class _NativeAdWidgetState extends State<NativeAdWidget> {
   @override
   void initState() {
     super.initState();
-    if (kIsWeb) {
+    if (kIsWeb || Get.testMode) {
       return;
     }
     WidgetsBinding.instance.addPostFrameCallback((timeStamp) {
@@ -32,18 +32,23 @@ class _NativeAdWidgetState extends State<NativeAdWidget> {
   }
 
   void loadAd() {
+    if (!mounted) return;
     try {
       nativeAd = NativeAd(
         adUnitId: Constants.nativeBannerAdUnitId,
-        // adUnitId: Constants.nativeBannerTestAdUnitId,
-        // factoryId: 'nativeFactory',
         request: const AdRequest(),
         nativeAdOptions: NativeAdOptions(
           mediaAspectRatio: MediaAspectRatio.square,
         ),
         listener: NativeAdListener(
           onAdLoaded: (ad) {
-            if (!mounted) return;
+            if (!mounted) {
+              ad.dispose();
+              if (identical(nativeAd, ad)) {
+                nativeAd = null;
+              }
+              return;
+            }
             setState(() {
               loaded = true;
             });
@@ -51,9 +56,14 @@ class _NativeAdWidgetState extends State<NativeAdWidget> {
           },
           onAdFailedToLoad: (ad, err) {
             ad.dispose();
-            loaded = false;
-            isError = true;
-            setState(() {});
+            if (identical(nativeAd, ad)) {
+              nativeAd = null;
+            }
+            if (!mounted) return;
+            setState(() {
+              loaded = false;
+              isError = true;
+            });
             log('error add $err');
           },
         ),
@@ -92,24 +102,31 @@ class _NativeAdWidgetState extends State<NativeAdWidget> {
 
       nativeAd?.load();
 
-      setState(() {});
+      if (mounted) {
+        setState(() {});
+      }
     } catch (e, stackTree) {
       log('error add $e $stackTree');
-      loaded = false;
-      isError = true;
-      setState(() {});
+      nativeAd?.dispose();
+      nativeAd = null;
+      if (!mounted) return;
+      setState(() {
+        loaded = false;
+        isError = true;
+      });
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    return loaded && !isError
+    final ad = nativeAd;
+    return loaded && !isError && ad != null
         ? Padding(
             padding: const EdgeInsets.all(8.0),
             child: AspectRatio(
-              aspectRatio: Get.width / 90,
+              aspectRatio: MediaQuery.sizeOf(context).width / 90,
               child: AdWidget(
-                ad: nativeAd!,
+                ad: ad,
               ).animate().fadeIn().scaleY(begin: -0.2),
             ),
           )
@@ -119,6 +136,7 @@ class _NativeAdWidgetState extends State<NativeAdWidget> {
   @override
   void dispose() {
     nativeAd?.dispose();
+    nativeAd = null;
     super.dispose();
   }
 }

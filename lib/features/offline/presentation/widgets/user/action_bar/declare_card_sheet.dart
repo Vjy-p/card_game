@@ -220,7 +220,7 @@ class _DeclareCardSheetState extends State<DeclareCardSheet> {
                   children: [
                     Expanded(
                       child: ActionButton(
-                        onPressed: () => Get.back(),
+                        onPressed: () => Navigator.pop(context),
                         label: 'Back',
                         icon: const Icon(Icons.arrow_back_ios, size: 18),
                       ),
@@ -228,17 +228,19 @@ class _DeclareCardSheetState extends State<DeclareCardSheet> {
                     Expanded(
                       child: ActionButton(
                         highlighted: readyToDeclare,
-                        onPressed: () {
-                          final bool resp = controller.validateEndGame(
-                            sets: cardSets,
-                          );
-                          if (resp) {
-                            log('you won the game');
-                            Get.back();
-                          } else {
-                            customToast(message: 'Wrong sets');
-                          }
-                        },
+                        onPressed: !readyToDeclare
+                            ? null
+                            : () {
+                                final bool resp = controller.validateEndGame(
+                                  sets: cardSets,
+                                );
+                                if (resp) {
+                                  log('you won the game');
+                                  Navigator.pop(context);
+                                } else {
+                                  customToast(message: 'Wrong sets');
+                                }
+                              },
                         label: 'Declare',
                         icon: Icon(
                           Icons.check_circle,

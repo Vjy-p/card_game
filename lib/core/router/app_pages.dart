@@ -8,6 +8,7 @@ import 'package:card_game/features/legal/presentation/screens/terms_conditions_s
 import 'package:card_game/features/offline/presentation/screens/offline_screen.dart';
 import 'package:card_game/features/offline/presentation/screens/ranking_screen.dart';
 import 'package:card_game/features/onboarding/presentation/screens/onboarding_screen.dart';
+import 'package:card_game/features/online/create_table/controller/create_table_controller.dart';
 import 'package:card_game/features/online/create_table/presentation/screens/create_table_screen.dart';
 import 'package:card_game/features/online/join_table/presentation/screens/join_table_screen.dart';
 import 'package:card_game/features/online/join_table/presentation/screens/table_password_screen.dart';
@@ -155,7 +156,7 @@ class AppPages {
       name: AppRoute.authentication.path,
       page: () => const AuthenticationScreen(),
     ),
-    GetPage(name: AppRoute.home.path, page: () => HomeScreen()),
+    GetPage(name: AppRoute.home.path, page: () => const HomeScreen()),
     GetPage(
       name: AppRoute.publicMatchmaking.path,
       page: () => const PublicMatchmakingScreen(),
@@ -163,6 +164,7 @@ class AppPages {
     GetPage(
       name: AppRoute.createTable.path,
       page: () => const CreateTableScreen(),
+      binding: BindingsBuilder.put(() => CreateTableController()),
     ),
     GetPage(
       name: AppRoute.joinTable.path,

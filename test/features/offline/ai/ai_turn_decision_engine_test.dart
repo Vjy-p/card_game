@@ -354,5 +354,40 @@ void main() {
       final recommended = engine.recommendDiscard(hand: hand, context: context);
       expect(recommended.rank, CardRank.four);
     });
+
+    test('canDeclareWin uses unlocked jokers and findWinningDiscard isolates the 14th card', () {
+      final joker = makeCard('j', CardRank.king, CardSuit.diamonds);
+      final hand14 = [
+        makeCard('1', CardRank.two, CardSuit.hearts),
+        makeCard('2', CardRank.two, CardSuit.diamonds),
+        makeCard('3', CardRank.king, CardSuit.spades), // joker completing twos
+        makeCard('4', CardRank.four, CardSuit.hearts),
+        makeCard('5', CardRank.four, CardSuit.diamonds),
+        makeCard('6', CardRank.four, CardSuit.clubs),
+        makeCard('7', CardRank.seven, CardSuit.hearts),
+        makeCard('8', CardRank.seven, CardSuit.spades),
+        makeCard('9', CardRank.seven, CardSuit.clubs),
+        makeCard('10', CardRank.ten, CardSuit.hearts),
+        makeCard('11', CardRank.ten, CardSuit.diamonds),
+        makeCard('12', CardRank.ten, CardSuit.spades),
+        makeCard('13', CardRank.ten, CardSuit.clubs),
+        makeCard('14', CardRank.nine, CardSuit.clubs), // spare discard
+      ];
+
+      expect(
+        engine.canDeclareWin(hand: hand14, joker: joker, isJokerUnlocked: true),
+        isTrue,
+      );
+      expect(
+        engine.canDeclareWin(hand: hand14, joker: joker, isJokerUnlocked: false),
+        isFalse,
+      );
+      final discard = engine.findWinningDiscard(
+        hand: hand14,
+        joker: joker,
+        isJokerUnlocked: true,
+      );
+      expect(discard?.id, '14');
+    });
   });
 }

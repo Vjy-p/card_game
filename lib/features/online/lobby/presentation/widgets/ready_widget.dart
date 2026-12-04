@@ -8,7 +8,16 @@ class ReadyWidget extends GetView<RoomController> {
   @override
   Widget build(BuildContext context) {
     return Obx(() {
-      final me = controller.players.firstWhere((p) => !p.isHost);
+      final localId = controller.room?.localPlayerId;
+      final me = controller.players.firstWhereOrNull(
+        (p) => p.playerId == localId,
+      );
+      if (me == null) {
+        return const ElevatedButton(
+          onPressed: null,
+          child: Text('Ready Up!'),
+        );
+      }
       return ElevatedButton(
         onPressed: () => controller.toggleReady(!me.isReady),
         child: Text(me.isReady ? 'Unready' : 'Ready Up!'),

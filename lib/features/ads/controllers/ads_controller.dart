@@ -73,7 +73,9 @@ class AdsController extends GetxController {
           isLoaded.value = false;
         }
         ad.dispose(); // Always dispose of the ad after it's dismissed
-        loadInterstitialAd(); // Load a new one so it's ready for next time
+        if (!isClosed) {
+          loadInterstitialAd(); // Load a new one so it's ready for next time
+        }
       },
 
       // Called when the ad failed to show.
@@ -84,7 +86,9 @@ class AdsController extends GetxController {
           isLoaded.value = false;
         }
         ad.dispose();
-        loadInterstitialAd();
+        if (!isClosed) {
+          loadInterstitialAd();
+        }
       },
     );
   }

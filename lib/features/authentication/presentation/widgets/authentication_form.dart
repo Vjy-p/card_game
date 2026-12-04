@@ -7,15 +7,40 @@ import 'package:card_game/features/authentication/presentation/widgets/google_si
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 
-class AuthenticationForm extends StatelessWidget {
+class AuthenticationForm extends StatefulWidget {
   const AuthenticationForm({super.key, required this.onGoogleSignIn});
   final Future<void> Function() onGoogleSignIn;
 
   @override
+  State<AuthenticationForm> createState() => _AuthenticationFormState();
+}
+
+class _AuthenticationFormState extends State<AuthenticationForm> {
+  late final TapGestureRecognizer _termsRecognizer;
+  late final TapGestureRecognizer _privacyRecognizer;
+
+  @override
+  void initState() {
+    super.initState();
+    _termsRecognizer = TapGestureRecognizer()
+      ..onTap = () {
+        AppRoute.terms.go();
+      };
+    _privacyRecognizer = TapGestureRecognizer()
+      ..onTap = () {
+        AppRoute.privacy.go();
+      };
+  }
+
+  @override
+  void dispose() {
+    _termsRecognizer.dispose();
+    _privacyRecognizer.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    // final AuthenticationController authenticationController = Get.put(
-    //   AuthenticationController(),
-    // );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -42,7 +67,7 @@ class AuthenticationForm extends StatelessWidget {
 
         const SizedBox(height: AppSpacing.xxl),
 
-        getGoogleSignInButton(onPressed: onGoogleSignIn),
+        getGoogleSignInButton(onPressed: widget.onGoogleSignIn),
 
         const SizedBox(height: AppSpacing.lg),
         RichText(
@@ -57,10 +82,7 @@ class AuthenticationForm extends StatelessWidget {
                   color: AppColors.textSecondary,
                   decoration: TextDecoration.underline,
                 ),
-                recognizer: TapGestureRecognizer()
-                  ..onTap = () {
-                    AppRoute.terms.go();
-                  },
+                recognizer: _termsRecognizer,
               ),
               const TextSpan(
                 text: ' & ',
@@ -72,27 +94,8 @@ class AuthenticationForm extends StatelessWidget {
                   color: AppColors.textSecondary,
                   decoration: TextDecoration.underline,
                 ),
-                recognizer: TapGestureRecognizer()
-                  ..onTap = () {
-                    AppRoute.privacy.go();
-                    // AppRoute.delete.go();
-                  },
+                recognizer: _privacyRecognizer,
               ),
-              // TextSpan(
-              //   text: ' & ',
-              //   style: TextStyle(color: AppColors.textMuted),
-              // ),
-              // TextSpan(
-              //   text: 'Delete',
-              //   style: TextStyle(
-              //     color: AppColors.textSecondary,
-              //     decoration: TextDecoration.underline,
-              //   ),
-              //   recognizer: TapGestureRecognizer()
-              //     ..onTap = () {
-              //       AppRoute.delete.go();
-              //     },
-              // ),
             ],
           ),
         ),

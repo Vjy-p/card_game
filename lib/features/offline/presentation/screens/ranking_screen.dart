@@ -147,7 +147,7 @@ class RankingScreen extends StatelessWidget {
                 Expanded(
                   child: ActionButton(
                     onPressed: () {
-                      controller.restart();
+                      controller.clearData();
                       AppRoute.home.offAll();
                     },
                     label: 'Home',
@@ -158,9 +158,8 @@ class RankingScreen extends StatelessWidget {
                   child: ActionButton(
                     highlighted: true,
                     onPressed: () async {
-                      controller.restart();
-                      await Future.delayed(const Duration(microseconds: 100));
                       Get.back();
+                      await controller.restart();
                     },
                     label: 'Play again',
                     icon: const Icon(

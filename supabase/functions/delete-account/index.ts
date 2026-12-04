@@ -51,30 +51,6 @@ Deno.serve(async (req) => {
 
     const admin = createClient(supabaseUrl, serviceRoleKey);
 
-    const { error: playersErr } = await admin
-      .from("players")
-      .delete()
-      .eq("user_id", user.id);
-    if (playersErr) {
-      console.error("delete-account players delete failed:", playersErr);
-      return json(
-        { success: false, message: "Failed to clean up player sessions" },
-        500,
-      );
-    }
-
-    const { error: profilesErr } = await admin
-      .from("profiles")
-      .delete()
-      .eq("id", user.id);
-    if (profilesErr) {
-      console.error("delete-account profiles delete failed:", profilesErr);
-      return json(
-        { success: false, message: "Failed to delete user profile" },
-        500,
-      );
-    }
-
     const { error: deleteError } = await admin.auth.admin.deleteUser(user.id);
     if (deleteError != null) {
       console.error("delete-account auth delete failed:", deleteError);

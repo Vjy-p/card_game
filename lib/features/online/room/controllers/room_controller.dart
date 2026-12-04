@@ -35,6 +35,7 @@ class RoomController extends BaseController {
   StreamSubscription<int>? _revisionSubscription;
   String? _navigatedGameRoomId;
   bool _isFetchingRevision = false;
+  bool _hasPendingRevision = false;
 
   RoomLobbySnapshot? get room => snapshot.value;
 
@@ -113,7 +114,12 @@ class RoomController extends BaseController {
       snapshot.value = result;
 
       _watch(result.roomId);
-      AppRoute.guestLobby.go(pathParams: {'roomCode': joinCode});
+      final roomCode = result.joinCode.isNotEmpty ? result.joinCode : joinCode;
+      if (result.isLocalHost) {
+        AppRoute.hostLobby.go(pathParams: {'roomCode': roomCode});
+      } else {
+        AppRoute.guestLobby.go(pathParams: {'roomCode': roomCode});
+      }
     });
   }
 
@@ -178,11 +184,11 @@ class RoomController extends BaseController {
     publicTables.value = List.from(await _repository.getPublicTables());
   }
 
-  Future joinPublicTable({
+  Future<RoomLobbySnapshot?> joinPublicTable({
     required String displayName,
     required String roomId,
   }) async {
-    await execute(() async {
+    return await execute<RoomLobbySnapshot>(() async {
       final response = await _repository.joinPublicTable(
         roomId: roomId,
         displayName: displayName,
@@ -203,7 +209,6 @@ class RoomController extends BaseController {
       }
       return response;
     });
-    return null;
   }
 
   Future<void> createPublicTable({
@@ -277,9 +282,12 @@ class RoomController extends BaseController {
 
       if (result.status == 'playing') {
         startedRoomId.value = result.roomId;
+        _navigatedGameRoomId = result.roomId;
+        _revisionSubscription?.cancel();
+        _revisionSubscription = null;
+      } else {
+        _watch(roomId);
       }
-
-      _watch(roomId);
       return true;
     });
     return resumed ?? false;
@@ -292,16 +300,16 @@ class RoomController extends BaseController {
   @override
   Future<void> refresh() async {
     final room = snapshot.value;
-
     if (room == null) return;
 
-    final latest = await _repository.fetchLobby(roomId: room.roomId);
+    await execute(() async {
+      final latest = await _repository.fetchLobby(roomId: room.roomId);
+      snapshot.value = latest;
 
-    snapshot.value = latest;
-
-    if (latest.status == 'playing') {
-      startedRoomId.value = latest.roomId;
-    }
+      if (latest.status == 'playing') {
+        startedRoomId.value = latest.roomId;
+      }
+    }, showLoading: false);
   }
 
   //=========================================================
@@ -329,21 +337,23 @@ class RoomController extends BaseController {
   // LEAVE
   //=========================================================
 
-  Future<void> leaveLobby() async {
+  Future<bool> leaveLobby() async {
     final room = snapshot.value;
 
     if (room == null) {
       clearData();
-      return;
+      return true;
     }
 
-    await execute(() async {
+    final left = await execute<bool>(() async {
       await _repository.leaveLobby(
         roomId: room.roomId,
         expectedRevision: room.revision,
       );
       clearData();
+      return true;
     });
+    return left ?? false;
   }
 
   //=========================================================
@@ -354,31 +364,40 @@ class RoomController extends BaseController {
     if (roomId.isEmpty) return;
     _revisionSubscription?.cancel();
     _navigatedGameRoomId = null;
+    _hasPendingRevision = false;
 
     _revisionSubscription = _repository
         .watchLobbyRevision(roomId: roomId)
         .listen((revision) async {
           final current = snapshot.value;
           if (current == null || revision <= current.revision) return;
-          if (_isFetchingRevision) return;
+          if (_isFetchingRevision) {
+            _hasPendingRevision = true;
+            return;
+          }
           _isFetchingRevision = true;
           try {
-            final snap = await _repository.fetchLobby(roomId: roomId);
-            log('Revision changed: $revision $snap');
-            snapshot.value = snap;
-            if (snap.status == 'playing' && _navigatedGameRoomId != roomId) {
-              _navigatedGameRoomId = roomId;
-              startedRoomId.value = roomId;
-              _revisionSubscription?.cancel();
-              AppRoute.gameTable.offAll(
-                pathParams: {'gameId': roomId},
-                queryParams: {
-                  'roomId': roomId,
-                  'localPlayerId': snap.localPlayerId,
-                  'snapshotString': snap.toRawJson(),
-                },
-              );
-            }
+            do {
+              _hasPendingRevision = false;
+              final snap = await _repository.fetchLobby(roomId: roomId);
+              log('Revision changed: $revision $snap');
+              snapshot.value = snap;
+              if (snap.status == 'playing' && _navigatedGameRoomId != roomId) {
+                _navigatedGameRoomId = roomId;
+                startedRoomId.value = roomId;
+                _revisionSubscription?.cancel();
+                _revisionSubscription = null;
+                AppRoute.gameTable.offAll(
+                  pathParams: {'gameId': roomId},
+                  queryParams: {
+                    'roomId': roomId,
+                    'localPlayerId': snap.localPlayerId,
+                    'snapshotString': snap.toRawJson(),
+                  },
+                );
+                break;
+              }
+            } while (_hasPendingRevision);
           } catch (e, stackTrace) {
             log('Error handling lobby revision: $e $stackTrace');
           } finally {
@@ -412,10 +431,13 @@ class RoomController extends BaseController {
   }
 
   void clearData() {
+    _revisionSubscription?.cancel();
+    _revisionSubscription = null;
     snapshot.value = null;
     startedRoomId.value = null;
     _navigatedGameRoomId = null;
     _isFetchingRevision = false;
+    _hasPendingRevision = false;
     rejoinableSessions.clear();
     privateInvite.value = null;
     _revisionSubscription?.cancel();

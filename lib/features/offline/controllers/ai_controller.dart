@@ -41,20 +41,28 @@ class AIController extends GetxController {
   Future<AIMove> playTurn(PlayerModel player) async {
     final difficulty = player.difficulty ?? AIDifficulty.medium;
     final aiEngine = _aiEngines[difficulty]!;
+    final initialSessionId = Get.isRegistered<GameController>()
+        ? Get.find<GameController>().gameSessionId
+        : null;
 
-    // await _animation.enqueue(() async {
+    bool isStaleSession() =>
+        !_engine.isStarted ||
+        (initialSessionId != null &&
+            Get.isRegistered<GameController>() &&
+            Get.find<GameController>().gameSessionId != initialSessionId);
+
     // 1. Thinking Phase
     player.isThinking = true;
     _triggerRefresh();
     await Future.delayed(_thinkingDelay(difficulty));
-    if (!_engine.isStarted) {
+    if (isStaleSession()) {
       player.isThinking = false;
       return AIMove(takeOpenCard: false, discardCard: moveFallback(player));
     }
 
     // 2. Decision Phase
     AIMove move = await aiEngine.playTurn(engine: _engine, player: player);
-    if (!_engine.isStarted) {
+    if (isStaleSession()) {
       player.isThinking = false;
       return move;
     }
@@ -88,29 +96,31 @@ class AIController extends GetxController {
         );
       }
 
-      if (!_engine.isStarted) {
+      if (isStaleSession()) {
         player.isThinking = false;
         return move;
       }
 
-      final bool winAfterDeckDraw = decisionEngine.canDeclareWin(
+      final winningDiscard = decisionEngine.findWinningDiscard(
         hand: player.hand,
         joker: _engine.deckManager.hiddenJoker,
         isJokerUnlocked: player.jokerUnlocked.value,
       );
+      final bool winAfterDeckDraw = winningDiscard != null;
 
-      final List<PlayingCard> fourthCard = decisionEngine.hasFourOfAKind(
-        player.hand,
-      );
+      final List<PlayingCard> fourthCard = player.jokerUnlocked.value
+          ? const []
+          : decisionEngine.hasFourOfAKind(player.hand);
 
       final bool completesFour = fourthCard.isNotEmpty;
 
       if (winAfterDeckDraw) {
         move = AIMove(
           takeOpenCard: move.takeOpenCard,
-          discardCard: move.discardCard,
-          unlockJoker: move.unlockJoker,
+          discardCard: winningDiscard,
+          unlockJoker: move.unlockJoker || completesFour,
           declareWin: true,
+          fourthCard: move.fourthCard.isNotEmpty ? move.fourthCard : fourthCard,
         );
       } else if (completesFour) {
         move = AIMove(
@@ -128,7 +138,7 @@ class AIController extends GetxController {
     await Future.delayed(
       Duration(milliseconds: anim != null && anim.hasFlightRunner ? 350 : 800),
     );
-    if (!_engine.isStarted) {
+    if (isStaleSession()) {
       player.isThinking = false;
       return move;
     }

@@ -12,6 +12,7 @@ class DeleteAccountScreen extends StatelessWidget {
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, result) {
+        if (didPop) return;
         CanGoBack.go();
       },
       child: Scaffold(

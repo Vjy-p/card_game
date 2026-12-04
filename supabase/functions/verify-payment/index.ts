@@ -1,6 +1,7 @@
 import { corsHeaders, handleOptions } from "../shared/cors.ts";
 import { hmacSha256Hex, timingSafeEqual } from "../shared/crypto.ts";
 import { isValidUuid } from "../shared/packages.ts";
+import { canMoveTo } from "../shared/payment-state.ts";
 import { fetchRazorpayPayment } from "../shared/razorpay.ts";
 import { supabaseAdmin } from "../shared/supabase.ts";
 
@@ -158,6 +159,9 @@ Deno.serve(async (req) => {
     }
 
     if (razorpayStatus === "authorized") {
+      if (!canMoveTo(payment.status, "authorized")) {
+        return json({ success: true, status: payment.status });
+      }
       const { error: authUpdErr } = await supabaseAdmin
         .from("payments")
         .update({
@@ -172,6 +176,9 @@ Deno.serve(async (req) => {
     }
 
     if (razorpayStatus === "failed") {
+      if (!canMoveTo(payment.status, "failed")) {
+        return json({ success: true, status: payment.status });
+      }
       const { error: failUpdErr } = await supabaseAdmin
         .from("payments")
         .update({
@@ -187,6 +194,10 @@ Deno.serve(async (req) => {
         .eq("id", payment.id);
       if (failUpdErr) console.error("payments failed update failed:", failUpdErr);
       return json({ success: true, status: "failed" });
+    }
+
+    if (!canMoveTo(payment.status, "pending")) {
+      return json({ success: true, status: payment.status });
     }
 
     const { error: pendUpdErr } = await supabaseAdmin

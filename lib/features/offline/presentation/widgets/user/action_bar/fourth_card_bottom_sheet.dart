@@ -163,7 +163,7 @@ class _DeclareCardSheetState extends State<FourthCardBottomSheet> {
                   children: [
                     Expanded(
                       child: ActionButton(
-                        onPressed: () => Get.back(),
+                        onPressed: () => Navigator.pop(context),
                         label: 'Back',
                         icon: const Icon(Icons.arrow_back_ios, size: 18),
                       ),
@@ -171,17 +171,19 @@ class _DeclareCardSheetState extends State<FourthCardBottomSheet> {
                     Expanded(
                       child: ActionButton(
                         highlighted: readyToUnlock,
-                        onPressed: () {
-                          final bool resp = controller.validate4thCards(
-                            cards: cardSets,
-                          );
-                          if (resp) {
-                            log('4th card succesfull');
-                            Get.back();
-                          } else {
-                            customToast(message: 'Wrong 4th cards');
-                          }
-                        },
+                        onPressed: !readyToUnlock
+                            ? null
+                            : () {
+                                final bool resp = controller.validate4thCards(
+                                  cards: cardSets,
+                                );
+                                if (resp) {
+                                  log('4th card succesfull');
+                                  Navigator.pop(context);
+                                } else {
+                                  customToast(message: 'Wrong 4th cards');
+                                }
+                              },
                         label: 'Unlock',
                         icon: Icon(
                           Icons.check_circle,

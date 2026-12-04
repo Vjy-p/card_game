@@ -31,58 +31,76 @@ class BannerAdWidgetState extends State<BannerAdWidget> {
   }
 
   void loadAd() {
+    if (!mounted) return;
     try {
-      log('Banner Ad Unit: ${Constants.bannerTestAdUnitId}');
+      log('Banner Ad Unit: ${Constants.bannerAdUnitId}');
       bannerAd = BannerAd(
         adUnitId: Constants.bannerAdUnitId,
-        // adUnitId: Constants.bannerTestAdUnitId,
         request: const AdRequest(),
         size: AdSize.banner,
         listener: BannerAdListener(
           onAdLoaded: (ad) {
             log('ad loaded $ad');
+            if (!mounted) {
+              ad.dispose();
+              if (identical(bannerAd, ad)) {
+                bannerAd = null;
+              }
+              return;
+            }
             setState(() {
               isLoaded = true;
             });
           },
           onAdFailedToLoad: (ad, err) {
             ad.dispose();
-            isLoaded = false;
-            isError = true;
-            setState(() {});
+            if (identical(bannerAd, ad)) {
+              bannerAd = null;
+            }
+            if (!mounted) return;
+            setState(() {
+              isLoaded = false;
+              isError = true;
+            });
             log('error Banner Ad $err');
           },
         ),
       );
       bannerAd?.load();
-      setState(() {});
+      if (mounted) {
+        setState(() {});
+      }
     } catch (e, stackTree) {
       log('error Banner Ad catch $e $stackTree');
-      isLoaded = false;
-      isError = true;
-      setState(() {});
+      bannerAd?.dispose();
+      bannerAd = null;
+      if (!mounted) return;
+      setState(() {
+        isLoaded = false;
+        isError = true;
+      });
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    return isLoaded
+    final ad = bannerAd;
+    return isLoaded && ad != null
         ? Container(
-            width: bannerAd!.size.width.toDouble(),
-            height: bannerAd!.size.height.toDouble(),
+            width: ad.size.width.toDouble(),
+            height: ad.size.height.toDouble(),
             decoration: BoxDecoration(borderRadius: BorderRadius.circular(12)),
             margin: const EdgeInsets.symmetric(vertical: 10),
             clipBehavior: Clip.antiAlias,
-            child: AdWidget(ad: bannerAd!),
+            child: AdWidget(ad: ad),
           ).animate().fadeIn().scaleY(begin: -0.2)
         : const SizedBox.shrink();
-    //  isError || bannerAd == null ?
-    // ? SizedBox.shrink()
   }
 
   @override
   void dispose() {
     bannerAd?.dispose();
+    bannerAd = null;
     super.dispose();
   }
 }

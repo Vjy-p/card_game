@@ -248,7 +248,7 @@ class OnlineCenterArea extends GetView<OnlineGameController> {
       return Container(
         key: controller.deckKey,
         child: OnlineClosedDeck(
-          remainingCards: controller.allCards.length,
+          remainingCards: controller.drawPileCount.value,
           enabled: controller.canDraw,
           onTap: () => controller.drawFromDeck(),
         ),

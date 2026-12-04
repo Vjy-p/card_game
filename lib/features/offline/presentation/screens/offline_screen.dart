@@ -64,7 +64,7 @@ class OfflineScreen extends StatelessWidget {
   }
 
   Future<bool> openExitDialog({required bool isMobile}) async {
-    return await Get.dialog(
+    final result = await Get.dialog<bool>(
       Dialog(
         backgroundColor: AppColors.backgroundSecondary,
         insetPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
@@ -105,12 +105,11 @@ class OfflineScreen extends StatelessWidget {
                   ),
                   Expanded(
                     child: ActionButton(
-                      onPressed: () async {
+                      onPressed: () {
                         Get.back(result: true);
-                        controller.restart();
                       },
                       label: 'Exit',
-                      icon: const Icon(Icons.restart_alt, size: 18),
+                      icon: const Icon(Icons.exit_to_app_rounded, size: 18),
                     ),
                   ),
                 ],
@@ -120,5 +119,6 @@ class OfflineScreen extends StatelessWidget {
         ),
       ),
     );
+    return result ?? false;
   }
 }

@@ -93,16 +93,15 @@ class _TablePasswordScreenState extends State<TablePasswordScreen> {
                                       AutofillHints.password,
                                     ],
                                     onChanged: controller.setPassword,
-                                    onFieldSubmitted: (_) =>
-                                        controller.tablePasswordState.canSubmit
-                                        ? () async {
-                                            if (_formKey.currentState
-                                                    ?.validate() ==
-                                                true) {
-                                              await controller.submit();
-                                            }
-                                          }
-                                        : null,
+                                    onFieldSubmitted: (_) async {
+                                      if (controller
+                                              .tablePasswordState
+                                              .canSubmit &&
+                                          _formKey.currentState?.validate() ==
+                                              true) {
+                                        await controller.submit();
+                                      }
+                                    },
                                     decoration: InputDecoration(
                                       labelText: 'Table password',
                                       border: const OutlineInputBorder(),

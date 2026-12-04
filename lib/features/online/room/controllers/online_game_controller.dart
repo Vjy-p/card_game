@@ -29,14 +29,61 @@ class OnlineGameController extends BaseController {
            (Get.isRegistered<OnlineGameService>()
                ? Get.find<OnlineGameService>()
                : Get.put(OnlineGameService())),
-       adsController = adsController ?? Get.find<AdsController>() {
-    snapshot = RoomLobbySnapshot.fromRawJson(snapshotString).obs;
+       adsController =
+           adsController ??
+           (Get.isRegistered<AdsController>()
+               ? Get.find<AdsController>()
+               : Get.put(AdsController())) {
+    snapshot = _resolveInitialSnapshot(snapshotString, roomId, myPlayerId).obs;
+  }
+
+  static RoomLobbySnapshot _resolveInitialSnapshot(
+    String raw,
+    String roomId,
+    String myPlayerId,
+  ) {
+    if (raw.isNotEmpty) {
+      try {
+        return RoomLobbySnapshot.fromRawJson(raw);
+      } catch (e, stackTrace) {
+        log(
+          'OnlineGameController failed to parse snapshotString: $e',
+          stackTrace: stackTrace,
+        );
+      }
+    }
+    if (Get.isRegistered<RoomController>()) {
+      final cached = Get.find<RoomController>().snapshot.value;
+      if (cached != null && cached.roomId == roomId) {
+        return cached;
+      }
+    }
+    final placeholder = RoomLobbyPlayer(
+      playerId: myPlayerId,
+      displayName: 'Player',
+      seatIndex: 0,
+      isHost: false,
+      isConnected: true,
+      isReady: true,
+    );
+    return RoomLobbySnapshot(
+      roomId: roomId,
+      roomName: 'Game Room',
+      joinCode: '',
+      status: 'playing',
+      revision: 0,
+      players: [placeholder],
+      localPlayerId: myPlayerId,
+      hostPlayer: placeholder,
+      maxPlayers: 4,
+    );
   }
   final String roomId;
   final String myPlayerId;
   final String snapshotString;
 
   final List<StreamSubscription> _subscriptions = [];
+  Timer? _heartbeatTimer;
 
   ConfettiController confettiController = ConfettiController(
     duration: const Duration(seconds: 5),
@@ -85,6 +132,8 @@ class OnlineGameController extends BaseController {
 
   bool _navigatedToRankings = false;
   bool _shownEndGameAd = false;
+  bool _isFetchingRankings = false;
+  final RxInt drawPileCount = 52.obs;
 
   // 4. Find the name of the player who is currently active
   String get activePlayerName {
@@ -309,19 +358,46 @@ class OnlineGameController extends BaseController {
     }
   }
 
+  Future<void> _refreshDrawPileCount() async {
+    if (Get.testMode) return;
+    final count = await _service.getDrawPileCount(roomId: roomId);
+    if (count != null && !isClosed) {
+      drawPileCount.value = count;
+    }
+  }
+
+  void _startHeartbeat() {
+    _heartbeatTimer?.cancel();
+    if (Get.testMode) return;
+    _service.heartbeatPresence(roomId: roomId);
+    _heartbeatTimer = Timer.periodic(const Duration(seconds: 20), (_) {
+      if (!isClosed && !gameEnded) {
+        _service.heartbeatPresence(roomId: roomId);
+      }
+    });
+  }
+
   @override
   void onInit() {
     super.onInit();
     // Listen to Hand
     _subscriptions.add(
       _service.watchMyHand(roomId, myPlayerId).listen((cards) {
-        myHand.assignAll(cards);
-        sortCardsById();
+        final ordered = List<CardModel>.from(cards)
+          ..sort(
+            (a, b) => (a.pilePosition ?? (1 << 30)).compareTo(
+              b.pilePosition ?? (1 << 30),
+            ),
+          );
+        myHand.assignAll(ordered);
       }),
     );
 
     _subscriptions.add(
-      _service.watchAllRoomCards(roomId).listen(_handleRoomCardsUpdate),
+      _service.watchAllRoomCards(roomId).listen((cards) {
+        _handleRoomCardsUpdate(cards);
+        _refreshDrawPileCount();
+      }),
     );
 
     // Listen to Room State (Wild Joker Rank)
@@ -383,8 +459,13 @@ class OnlineGameController extends BaseController {
           );
 
           if (room['game_status'] == 'finished') {
-            if (rankings.isEmpty) {
-              rankings.value = await _service.watchRankings(roomId);
+            if (rankings.isEmpty && !_isFetchingRankings) {
+              _isFetchingRankings = true;
+              try {
+                rankings.value = await _service.watchRankings(roomId);
+              } finally {
+                _isFetchingRankings = false;
+              }
             }
 
             if (rankings.isNotEmpty && !_navigatedToRankings) {
@@ -417,6 +498,8 @@ class OnlineGameController extends BaseController {
     );
 
     _syncUnlockedJoker();
+    _refreshDrawPileCount();
+    _startHeartbeat();
   }
 
   void _detectOpponentFlightFromRoomState({
@@ -546,13 +629,28 @@ class OnlineGameController extends BaseController {
         break;
 
       default:
-        seats[0] = SeatPlayer(seat: SeatPosition.bottom, player: rotated[0]);
-
-        seats[1] = SeatPlayer(seat: SeatPosition.left, player: rotated[1]);
-
-        seats[2] = SeatPlayer(seat: SeatPosition.top, player: rotated[2]);
-
-        seats[3] = SeatPlayer(seat: SeatPosition.right, player: rotated[3]);
+        final seatsList = List<SeatPlayer?>.filled(
+          rotated.length,
+          null,
+          growable: false,
+        );
+        seatsList[0] = SeatPlayer(
+          seat: SeatPosition.bottom,
+          player: rotated[0],
+        );
+        seatsList[1] = SeatPlayer(seat: SeatPosition.left, player: rotated[1]);
+        seatsList[2] = SeatPlayer(seat: SeatPosition.top, player: rotated[2]);
+        seatsList[3] = SeatPlayer(
+          seat: SeatPosition.right,
+          player: rotated[3],
+        );
+        for (var i = 4; i < rotated.length; i++) {
+          seatsList[i] = SeatPlayer(
+            seat: SeatPosition.top,
+            player: rotated[i],
+          );
+        }
+        return seatsList;
     }
 
     return seats;
@@ -605,7 +703,10 @@ class OnlineGameController extends BaseController {
     final discardedCard = myHand.firstWhereOrNull((c) => c.id == cardId);
     final startOffset = resolveUserCardCenter(cardId);
     selectedCard.value = null;
-    await execute(() => _service.discardCard(roomId: roomId, cardId: cardId));
+    final discarded = await execute(
+      () => _service.discardCard(roomId: roomId, cardId: cardId),
+    );
+    if (discarded != true) return;
     _triggerFlight(
       CardFlight(
         type: CardAnimationType.discard,
@@ -693,18 +794,18 @@ class OnlineGameController extends BaseController {
   }
 
   Future<bool> endGame({required List<List<CardModel>> sets}) async {
-    final List<List<int>> setsIds = [];
-    for (int i = 0; i < sets.length; i++) {
-      final List<int> ids = [];
-      for (CardModel v in sets[i]) {
-        ids.add(int.parse(v.id));
+    final response = await execute<bool>(() async {
+      final List<List<int>> setsIds = [];
+      for (int i = 0; i < sets.length; i++) {
+        final List<int> ids = [];
+        for (CardModel v in sets[i]) {
+          ids.add(int.parse(v.id));
+        }
+        setsIds.add(ids);
       }
-      setsIds.add(ids);
-    }
-    log('declare ids $setsIds');
-    final response = await execute(
-      () => _service.declareEndGame(roomId: roomId, sets: setsIds),
-    );
+      log('declare ids $setsIds');
+      return _service.declareEndGame(roomId: roomId, sets: setsIds);
+    });
 
     log('resp $response');
 
@@ -717,6 +818,21 @@ class OnlineGameController extends BaseController {
     }
   }
 
+  Future<void> leaveGame() async {
+    final rawRevision = roomState['revision'];
+    final expectedRevision = rawRevision is int
+        ? rawRevision
+        : int.tryParse(rawRevision?.toString() ?? '') ??
+              snapshot.value.revision;
+    if (!gameEnded && !Get.testMode) {
+      await _service.leaveGame(
+        roomId: roomId,
+        expectedRevision: expectedRevision,
+      );
+    }
+    clearData();
+  }
+
   @override
   void onClose() {
     clearData();
@@ -724,14 +840,9 @@ class OnlineGameController extends BaseController {
     super.onClose();
   }
 
-  @override
-  void dispose() {
-    clearData();
-    confettiController.dispose();
-    super.dispose();
-  }
-
   void _cancelSubscriptions() {
+    _heartbeatTimer?.cancel();
+    _heartbeatTimer = null;
     for (final sub in _subscriptions) {
       sub.cancel();
     }
@@ -755,6 +866,8 @@ class OnlineGameController extends BaseController {
     isWinner.value = false;
     _navigatedToRankings = false;
     _shownEndGameAd = false;
+    _isFetchingRankings = false;
+    drawPileCount.value = 52;
     cardFlight.value = null;
     suppressedHandCardId.value = null;
     suppressedOpenCardId.value = null;
@@ -764,6 +877,8 @@ class OnlineGameController extends BaseController {
     _hasInitialRoomCardsSnapshot = false;
     _lastHandledOpponentEventKey = null;
     _lastAllCardsDeckDrawPlayerId = null;
-    Get.find<RoomController>().clearData();
+    if (Get.isRegistered<RoomController>()) {
+      Get.find<RoomController>().clearData();
+    }
   }
 }

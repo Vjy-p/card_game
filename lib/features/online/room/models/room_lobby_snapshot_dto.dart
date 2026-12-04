@@ -24,7 +24,15 @@ class RoomLobbySnapshotDto {
         )
         .toList(growable: false);
 
-    final hostPlayerId = json['host_player_id']?.toString() ?? '';
+    final hostJson = json['host_player'];
+    final hostPlayerId =
+        json['host_player_id']?.toString() ??
+        (hostJson is Map ? hostJson['player_id']?.toString() : null) ??
+        players.cast<RoomLobbyPlayer?>().firstWhere(
+          (p) => p?.isHost == true,
+          orElse: () => null,
+        )?.playerId ??
+        '';
 
     final hostPlayer = players.cast<RoomLobbyPlayer?>().firstWhere(
       (player) => player!.playerId == hostPlayerId,
