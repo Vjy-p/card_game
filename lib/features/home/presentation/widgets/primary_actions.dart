@@ -24,14 +24,11 @@ class PrimaryActions extends StatelessWidget {
         spacing: AppSpacing.md,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Padding(
-            padding: const EdgeInsets.only(bottom: AppSpacing.xs),
-            child: Text(
-              'CHOOSE YOUR GAME',
-              style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                color: AppColors.textSecondary,
-                letterSpacing: 1.2,
-              ),
+          Text(
+            'CHOOSE YOUR GAME',
+            style: Theme.of(context).textTheme.labelMedium?.copyWith(
+              color: AppColors.textSecondary,
+              letterSpacing: 1.1,
             ),
           ),
           SmoothEntrance(
@@ -53,42 +50,14 @@ class PrimaryActions extends StatelessWidget {
             delayFraction: 0.12,
             child: HomeActionCard(
               title: 'Play Online',
-              subtitle: 'Find three players and start automatically.',
+              subtitle: 'Quick match, create a table, or join by code.',
               icon: Icons.public_rounded,
-              // isPrimary: true,
               isPending:
                   controller.pendingAction.value ==
                   HomePrimaryAction.playOnline,
               onPressed: controller.isBusy
                   ? null
                   : () => onAction(HomePrimaryAction.playOnline),
-            ),
-          ),
-          SmoothEntrance(
-            delayFraction: 0.24,
-            child: HomeActionCard(
-              title: 'Create Private Table',
-              subtitle: 'Choose the table size and invite friends.',
-              icon: Icons.add_circle_outline_rounded,
-              isPending:
-                  controller.pendingAction.value ==
-                  HomePrimaryAction.createTable,
-              onPressed: controller.isBusy
-                  ? null
-                  : () => onAction(HomePrimaryAction.createTable),
-            ),
-          ),
-          SmoothEntrance(
-            delayFraction: 0.36,
-            child: HomeActionCard(
-              title: 'Join Table',
-              subtitle: 'Enter room code.',
-              icon: Icons.login_rounded,
-              isPending:
-                  controller.pendingAction.value == HomePrimaryAction.joinTable,
-              onPressed: controller.isBusy
-                  ? null
-                  : () => onAction(HomePrimaryAction.joinTable),
             ),
           ),
         ],

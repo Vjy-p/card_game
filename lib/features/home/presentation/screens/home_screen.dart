@@ -3,20 +3,20 @@ import 'package:card_game/core/theme/app_colors.dart';
 import 'package:card_game/core/theme/app_radius.dart';
 import 'package:card_game/core/theme/app_spacing.dart';
 import 'package:card_game/core/theme/app_theme.dart';
-import 'package:card_game/core/widgets/smooth_animations.dart';
 import 'package:card_game/features/ads/presentation/widgets/banner_ad_widget.dart';
 import 'package:card_game/features/home/controllers/home_controller.dart';
 import 'package:card_game/features/home/models/home_state.dart';
-import 'package:card_game/features/home/presentation/widgets/home_side_panel.dart';
+import 'package:card_game/features/home/presentation/widgets/home_app_bar_widget.dart';
+import 'package:card_game/features/home/presentation/widgets/home_footer_widget.dart';
+import 'package:card_game/features/home/presentation/widgets/home_rejoin_widget.dart';
+import 'package:card_game/features/home/presentation/widgets/how_to_play_widget.dart';
 import 'package:card_game/features/home/presentation/widgets/primary_actions.dart';
 import 'package:card_game/features/offline/controllers/ai_controller.dart';
 import 'package:card_game/features/offline/controllers/animations/game_animation_controller.dart';
 import 'package:card_game/features/offline/controllers/game_config.dart';
 import 'package:card_game/features/offline/engine/game_engine.dart';
 import 'package:card_game/features/offline/presentation/widgets/user/action_bar/action_button.dart';
-import 'package:card_game/features/online/create_table/controller/create_table_controller.dart';
 import 'package:card_game/features/online/room/controllers/join_table_controller.dart';
-import 'package:card_game/features/online/room/controllers/room_controller.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
@@ -50,24 +50,6 @@ class HomeScreen extends GetView<HomeController> {
       AppRoute.publicMatchmaking.go();
       return;
     }
-
-    if (action == HomePrimaryAction.createTable) {
-      if (!Get.isRegistered<CreateTableController>()) {
-        Get.lazyPut<CreateTableController>(() => CreateTableController());
-      }
-      controller.completeAction();
-      AppRoute.createTable.go();
-      return;
-    }
-
-    if (action == HomePrimaryAction.joinTable) {
-      if (!Get.isRegistered<JoinTableController>()) {
-        Get.lazyPut<JoinTableController>(() => JoinTableController());
-      }
-      controller.completeAction();
-      AppRoute.joinTable.go();
-      return;
-    }
   }
 
   @override
@@ -83,313 +65,66 @@ class HomeScreen extends GetView<HomeController> {
       },
       child: Scaffold(
         body: SafeArea(
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              final wide = constraints.maxWidth >= 840;
-              return CustomScrollView(
-                physics: const BouncingScrollPhysics(),
-                slivers: [
-                  SliverPadding(
-                    padding: EdgeInsets.symmetric(
-                      horizontal: wide ? AppSpacing.xxl : AppSpacing.sm,
-                      vertical: AppSpacing.md,
-                    ),
-                    sliver: SliverToBoxAdapter(
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 1120),
-                        child: Container(
-                          padding: const EdgeInsets.all(AppSpacing.lg),
-                          decoration: BoxDecoration(
-                            gradient: const LinearGradient(
-                              begin: Alignment.topLeft,
-                              end: Alignment.bottomRight,
-                              colors: [
-                                AppColors.surfacePrimary,
-                                AppColors.backgroundSecondary,
-                              ],
-                            ),
-                            borderRadius: BorderRadius.circular(AppRadius.lg),
-                            border: Border.all(color: AppColors.borderSubtle),
-                          ),
-                          child: Column(
-                            spacing: AppSpacing.xs,
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                spacing: AppSpacing.xs,
-                                crossAxisAlignment: CrossAxisAlignment.center,
-                                children: [
-                                  Expanded(
-                                    child: SmoothEntrance(
-                                      offset: const Offset(0, 8),
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          Text(
-                                            'CARD GAME',
-                                            style: Theme.of(context)
-                                                .textTheme
-                                                .labelMedium
-                                                ?.copyWith(
-                                                  color: AppColors
-                                                      .actionAccentLight,
-                                                  letterSpacing: 1.2,
-                                                ),
-                                          ),
-                                          const SizedBox(height: AppSpacing.xs),
-                                          Text(
-                                            'Your next game starts here',
-                                            style: Theme.of(
-                                              context,
-                                            ).textTheme.titleLarge,
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  ),
-                                  IconButton.filledTonal(
-                                    tooltip: 'Profile',
-                                    iconSize: 32,
-                                    onPressed: () => AppRoute.profile.go(),
-                                    icon: const Icon(
-                                      Icons.person_outline_rounded,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              Text(
-                                'Play a quick round or invite your table.',
-                                style: Theme.of(context).textTheme.bodyMedium
-                                    ?.copyWith(color: AppColors.textSecondary),
-                              ),
-                            ],
-                          ),
-                        ),
+          child: Center(
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final wide = constraints.maxWidth >= 840;
+                return CustomScrollView(
+                  physics: const BouncingScrollPhysics(),
+                  slivers: [
+                    HomeAppBarWidget(wide: wide),
+                    HomeRejoinWidget(wide: wide),
+                    SliverToBoxAdapter(
+                      child: BannerAdWidget(
+                        horizontalPadding: wide
+                            ? AppSpacing.xxl
+                            : AppSpacing.sm,
                       ),
                     ),
-                  ),
-                  Obx(() {
-                    if (controller.rejoinableSessions.isEmpty) {
-                      return const SliverToBoxAdapter(child: SizedBox.shrink());
-                    }
-                    final session = controller.rejoinableSessions.first;
-                    final isResuming =
-                        controller.resumingRoomId.value == session.roomId;
-                    return SliverPadding(
-                      padding: EdgeInsets.symmetric(
-                        horizontal: wide ? AppSpacing.xxl : AppSpacing.sm,
+                    SliverPadding(
+                      padding: EdgeInsets.fromLTRB(
+                        wide ? AppSpacing.xxl : AppSpacing.sm,
+                        wide ? AppRadius.xl : AppSpacing.md,
+                        wide ? AppSpacing.xxl : AppSpacing.sm,
+                        wide ? AppSpacing.xxxl * 4 : AppSpacing.xxl,
                       ),
                       sliver: SliverToBoxAdapter(
-                        child: SmoothEntrance(
-                          delayFraction: 0.05,
-                          child: AnimatedPressScale(
-                            enabled: !isResuming,
-                            child: Card(
-                              child: ListTile(
-                                dense: true,
-                                visualDensity: VisualDensity.comfortable,
-                                leading: const Icon(
-                                  Icons.restore_rounded,
-                                  color: AppColors.actionAccentLight,
-                                ),
-                                title: Text(
-                                  session.status == 'playing'
-                                      ? 'Resume ${session.tableName}'
-                                      : 'Return to ${session.tableName}',
-                                ),
-                                subtitle: Text(
-                                  session.status == 'playing'
-                                      ? 'Your active game is waiting.'
-                                      : 'Your lobby is still active.',
-                                ),
-                                trailing: isResuming
-                                    ? const SizedBox.square(
-                                        dimension: 20,
-                                        child: CircularProgressIndicator(
-                                          strokeWidth: 2,
-                                        ),
-                                      )
-                                    : const Icon(Icons.arrow_forward_rounded),
-                                onTap: isResuming
-                                    ? null
-                                    : () async {
-                                        final resumed = await controller
-                                            .resumeRoom(session.roomId);
-                                        if (!context.mounted) return;
-                                        if (!resumed) return;
-                                        if (session.status == 'playing') {
-                                          final snap =
-                                              Get.isRegistered<RoomController>()
-                                              ? Get.find<RoomController>()
-                                                    .snapshot
-                                                    .value
-                                              : null;
-                                          if (snap == null) return;
-                                          AppRoute.gameTable.go(
-                                            pathParams: {
-                                              'gameId': session.roomId,
-                                            },
-                                            queryParams: {
-                                              'roomId': snap.roomId,
-                                              'localPlayerId':
-                                                  snap.localPlayerId,
-                                              'snapshotString': snap
-                                                  .toRawJson(),
-                                            },
-                                          );
-                                        } else {
-                                          session.isHost
-                                              ? AppRoute.hostLobby.go(
-                                                  pathParams: {
-                                                    'roomCode': session.roomId,
-                                                  },
-                                                )
-                                              : AppRoute.guestLobby.go(
-                                                  pathParams: {
-                                                    'roomCode': session.roomId,
-                                                  },
-                                                );
-                                        }
-                                      },
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    );
-                  }),
-                  SliverToBoxAdapter(
-                    child: Padding(
-                      padding: EdgeInsets.symmetric(
-                        horizontal: wide ? AppSpacing.xxl : AppSpacing.sm,
-                      ),
-                      child: const BannerAdWidget(),
-                    ),
-                  ),
-                  SliverPadding(
-                    padding: EdgeInsets.fromLTRB(
-                      wide ? AppSpacing.xxl : AppSpacing.sm,
-                      AppSpacing.md,
-                      wide ? AppSpacing.xxl : AppSpacing.sm,
-                      AppSpacing.xxl,
-                    ),
-                    sliver: SliverToBoxAdapter(
-                      child: Center(
-                        child: ConstrainedBox(
-                          constraints: const BoxConstraints(maxWidth: 1120),
-                          child: wide
-                              ? Row(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Expanded(
-                                      flex: 6,
-                                      child: PrimaryActions(
-                                        controller: controller,
-                                        onAction: (action) =>
-                                            _handleAction(action),
-                                      ),
-                                    ),
-                                    const SizedBox(width: AppSpacing.xl),
-                                    const Expanded(
-                                      flex: 4,
-                                      child: HomeSidePanel(),
-                                    ),
-                                  ],
-                                )
-                              : Column(
-                                  children: [
-                                    PrimaryActions(
+                        child: wide
+                            ? Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Expanded(
+                                    flex: 6,
+                                    child: PrimaryActions(
                                       controller: controller,
                                       onAction: (action) =>
                                           _handleAction(action),
                                     ),
-                                    const SizedBox(height: AppSpacing.xl),
-                                    const HomeSidePanel(),
-                                  ],
-                                ),
-                        ),
+                                  ),
+                                  const SizedBox(width: AppSpacing.xl),
+                                  const Expanded(
+                                    flex: 5,
+                                    child: HowToPlayWidget(),
+                                  ),
+                                ],
+                              )
+                            : Column(
+                                children: [
+                                  PrimaryActions(
+                                    controller: controller,
+                                    onAction: (action) => _handleAction(action),
+                                  ),
+                                  const SizedBox(height: AppSpacing.xl),
+                                  const HowToPlayWidget(),
+                                ],
+                              ),
                       ),
                     ),
-                  ),
-                  SliverToBoxAdapter(
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppSpacing.md,
-                        vertical: AppSpacing.xs,
-                      ),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        // spacing: AppSpacing.xs,
-                        children: [
-                          Wrap(
-                            alignment: WrapAlignment.center,
-                            crossAxisAlignment: WrapCrossAlignment.center,
-                            // spacing: AppSpacing.sm,
-                            runSpacing: AppSpacing.xxs,
-                            children: [
-                              TextButton(
-                                style: TextButton.styleFrom(
-                                  visualDensity: VisualDensity.compact,
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: AppSpacing.sm,
-                                  ),
-                                ),
-                                onPressed: () => AppRoute.privacy.go(),
-                                child: Text(
-                                  'Privacy Policy',
-                                  style: Theme.of(context).textTheme.bodySmall
-                                      ?.copyWith(
-                                        color: AppColors.textMuted,
-                                        fontWeight: FontWeight.bold,
-                                        decoration: TextDecoration.underline,
-                                        decorationColor: AppColors.textMuted,
-                                      ),
-                                ),
-                              ),
-                              const Text(
-                                '•',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: AppColors.textMuted,
-                                ),
-                              ),
-                              TextButton(
-                                style: TextButton.styleFrom(
-                                  visualDensity: VisualDensity.compact,
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: AppSpacing.sm,
-                                  ),
-                                ),
-                                onPressed: () => AppRoute.terms.go(),
-                                child: Text(
-                                  'Terms & Conditions',
-                                  style: Theme.of(context).textTheme.bodySmall
-                                      ?.copyWith(
-                                        color: AppColors.textMuted,
-                                        fontWeight: FontWeight.bold,
-                                        decoration: TextDecoration.underline,
-                                        decorationColor: AppColors.textMuted,
-                                      ),
-                                ),
-                              ),
-                            ],
-                          ),
-                          const Text(
-                            '© 2026 Card Game. All rights reserved.',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              color: AppColors.textMuted,
-                              fontSize: 13,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
-              );
-            },
+                    const HomeFooterWidget(),
+                  ],
+                );
+              },
+            ),
           ),
         ),
       ),

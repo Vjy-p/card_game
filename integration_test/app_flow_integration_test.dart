@@ -9,10 +9,9 @@ import 'package:card_game/features/home/controllers/home_controller.dart';
 import 'package:card_game/features/home/presentation/widgets/home_action_card.dart';
 import 'package:card_game/features/offline/controllers/game_controller.dart';
 import 'package:card_game/features/offline/models/action_state.dart';
-import 'package:card_game/features/offline/presentation/widgets/center_table/closed_deck.dart';
+import 'package:card_game/features/offline/presentation/widgets/table/center_table/closed_deck.dart';
 import 'package:card_game/features/offline/presentation/widgets/user/user_card_tile.dart';
-import 'package:card_game/features/online/lobby/presentation/screens/guest_lobby_screen.dart';
-import 'package:card_game/features/online/lobby/presentation/screens/host_lobby_screen.dart';
+import 'package:card_game/features/online/lobby/presentation/screens/lobby_screen.dart';
 import 'package:card_game/features/online/room/controllers/room_controller.dart';
 import 'package:card_game/features/online/room/models/online_table_entities.dart';
 import 'package:card_game/features/online/room/models/room_lobby_snapshot.dart';
@@ -235,7 +234,7 @@ void main() {
 
     expect(
       find.descendant(
-        of: find.byType(HostLobbyScreen),
+        of: find.byType(LobbyScreen),
         matching: find.text('Sapphire Table'),
       ),
       findsOneWidget,
@@ -287,7 +286,7 @@ void main() {
 
     expect(
       find.descendant(
-        of: find.byType(GuestLobbyScreen),
+        of: find.byType(LobbyScreen),
         matching: find.text('Friends Table'),
       ),
       findsOneWidget,

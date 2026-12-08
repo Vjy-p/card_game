@@ -18,12 +18,12 @@ void main() {
     Get.reset();
   });
 
-  testWidgets('shows the four primary game entry actions', (tester) async {
+  testWidgets('shows the two primary game entry actions', (tester) async {
     await tester.pumpWidget(const GetMaterialApp(home: HomeScreen()));
-    expect(find.text('Play Online'), findsOneWidget);
-    expect(find.text('Create Private Table'), findsOneWidget);
-    expect(find.text('Join Table'), findsOneWidget);
     expect(find.text('Play Offline'), findsOneWidget);
+    expect(find.text('Play Online'), findsOneWidget);
+    expect(find.text('Create Private Table'), findsNothing);
+    expect(find.text('Join Table'), findsNothing);
   });
 
   testWidgets('navigates to matchmaking when Play Online is tapped', (

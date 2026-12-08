@@ -1,13 +1,14 @@
 import 'dart:developer';
 
+import 'package:card_game/core/responsive/get_device.dart';
 import 'package:card_game/core/theme/app_spacing.dart';
 import 'package:card_game/features/offline/controllers/animations/game_animation_controller.dart';
 import 'package:card_game/features/offline/controllers/game_controller.dart';
 import 'package:card_game/features/offline/models/playing_card.dart';
-import 'package:card_game/features/offline/presentation/widgets/center_table/closed_deck.dart';
-import 'package:card_game/features/offline/presentation/widgets/center_table/discard_stack_placeholder.dart';
-import 'package:card_game/features/offline/presentation/widgets/center_table/joker_pile.dart';
-import 'package:card_game/features/offline/presentation/widgets/center_table/open_pile.dart';
+import 'package:card_game/features/offline/presentation/widgets/table/center_table/closed_deck.dart';
+import 'package:card_game/features/offline/presentation/widgets/table/center_table/discard_stack_placeholder.dart';
+import 'package:card_game/features/offline/presentation/widgets/table/center_table/joker_pile.dart';
+import 'package:card_game/features/offline/presentation/widgets/table/center_table/open_pile.dart';
 import 'package:card_game/utils/custom_toast.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -37,10 +38,8 @@ class CenterArea extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isMobile = MediaQuery.of(context).size.width < 600;
-    final isTablet =
-        MediaQuery.of(context).size.width >= 600 &&
-        MediaQuery.of(context).size.width < 1000;
+    final isMobile = GetDevice.isMobile(context);
+    final isTablet = GetDevice.isTablet(context);
 
     final controller = Get.find<GameController>();
 

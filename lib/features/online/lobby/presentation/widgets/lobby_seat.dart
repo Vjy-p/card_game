@@ -1,5 +1,6 @@
 import 'package:card_game/core/theme/app_colors.dart';
 import 'package:card_game/core/theme/app_motion.dart';
+import 'package:card_game/core/theme/app_spacing.dart';
 import 'package:card_game/features/online/room/models/room_lobby_snapshot.dart';
 import 'package:flutter/material.dart';
 
@@ -15,14 +16,18 @@ class LobbySeat extends StatelessWidget {
     final trimmed = player?.displayName.trim() ?? '';
     final initial = trimmed.isNotEmpty ? trimmed[0].toUpperCase() : '?';
 
-    return SizedBox(
-      width: 92,
-      child: AnimatedSwitcher(
-        duration: AppMotion.standard,
-        switchInCurve: Curves.easeOutBack,
-        child: Column(
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.sm,
+          vertical: AppSpacing.xs,
+        ),
+        child: Row(
+          spacing: AppSpacing.md,
           key: ValueKey(player?.playerId ?? 'empty'),
           mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.center,
           children: [
             AnimatedContainer(
               duration: AppMotion.standard,
@@ -39,7 +44,7 @@ class LobbySeat extends StatelessWidget {
                     : null,
               ),
               child: CircleAvatar(
-                radius: 28,
+                radius: 20,
                 backgroundColor: occupied
                     ? AppColors.actionPrimary
                     : AppColors.surfaceElevated,
@@ -47,7 +52,7 @@ class LobbySeat extends StatelessWidget {
                     ? Text(
                         initial,
                         style: const TextStyle(
-                          fontSize: 22,
+                          fontSize: 18,
                           fontWeight: FontWeight.bold,
                           color: AppColors.actionPrimaryForeground,
                         ),
@@ -58,14 +63,15 @@ class LobbySeat extends StatelessWidget {
                       ),
               ),
             ),
-            const SizedBox(height: 6),
-            Text(
-              occupied ? player!.displayName : 'Waiting...',
-              style: TextStyle(
-                color: occupied ? AppColors.textPrimary : AppColors.textMuted,
-                fontWeight: occupied ? FontWeight.w600 : FontWeight.normal,
+            Expanded(
+              child: Text(
+                occupied ? player!.displayName : 'Waiting...',
+                style: TextStyle(
+                  color: occupied ? AppColors.textPrimary : AppColors.textMuted,
+                  fontWeight: occupied ? FontWeight.w600 : FontWeight.normal,
+                ),
+                overflow: TextOverflow.ellipsis,
               ),
-              overflow: TextOverflow.ellipsis,
             ),
             if (isHost)
               const Padding(

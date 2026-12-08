@@ -1,1 +1,1 @@
-enum HomePrimaryAction { playOnline, createTable, joinTable, playOffline }
+enum HomePrimaryAction { playOffline, playOnline }

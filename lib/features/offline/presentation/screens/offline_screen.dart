@@ -42,22 +42,26 @@ class OfflineScreen extends StatelessWidget {
         }
       },
       child: Scaffold(
-        appBar: AppBar(
-          backgroundColor: AppColors.tableDark,
-          surfaceTintColor: AppColors.tableDark,
-          elevation: 0,
-          toolbarHeight: 40,
-          title: const BannerAdWidget(),
-          leading: CustomBackButton(
-            onTap: () async {
-              final bool isExit = await openExitDialog(isMobile: isMobile);
-              if (isExit) {
-                AppRoute.home.offAll();
-                // Get.back();
-              }
-            },
-          ),
-        ),
+        appBar: isMobile
+            ? AppBar(
+                backgroundColor: AppColors.tableDark,
+                surfaceTintColor: AppColors.tableDark,
+                elevation: 0,
+                toolbarHeight: 40,
+                title: const BannerAdWidget(),
+                leading: CustomBackButton(
+                  onTap: () async {
+                    final bool isExit = await openExitDialog(
+                      isMobile: isMobile,
+                    );
+                    if (isExit) {
+                      AppRoute.home.offAll();
+                      // Get.back();
+                    }
+                  },
+                ),
+              )
+            : null,
         body: const TableWidget(),
       ),
     );

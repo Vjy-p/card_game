@@ -91,9 +91,7 @@ class RoomController extends BaseController {
 
       _watch(result.roomId);
       final roomCode = snapshot.value?.joinCode ?? result.roomId;
-      AppRoute.hostLobby.go(
-        pathParams: {'roomCode': roomCode},
-      );
+      AppRoute.lobby.go(pathParams: {'roomCode': roomCode});
     });
   }
 
@@ -115,11 +113,7 @@ class RoomController extends BaseController {
 
       _watch(result.roomId);
       final roomCode = result.joinCode.isNotEmpty ? result.joinCode : joinCode;
-      if (result.isLocalHost) {
-        AppRoute.hostLobby.go(pathParams: {'roomCode': roomCode});
-      } else {
-        AppRoute.guestLobby.go(pathParams: {'roomCode': roomCode});
-      }
+      AppRoute.lobby.go(pathParams: {'roomCode': roomCode});
     });
   }
 
@@ -142,15 +136,7 @@ class RoomController extends BaseController {
 
       _watch(result.roomId);
       final roomCode = snapshot.value?.joinCode ?? result.roomId;
-      if (snapshot.value?.isLocalHost == true) {
-        AppRoute.hostLobby.go(
-          pathParams: {'roomCode': roomCode},
-        );
-      } else {
-        AppRoute.guestLobby.go(
-          pathParams: {'roomCode': roomCode},
-        );
-      }
+      AppRoute.lobby.go(pathParams: {'roomCode': roomCode});
     });
   }
 
@@ -198,15 +184,7 @@ class RoomController extends BaseController {
       _watch(snapshot.value?.roomId ?? '');
       log('joined room details ${response.toJson()}');
       final roomCode = snapshot.value?.joinCode ?? roomId;
-      if (snapshot.value?.isLocalHost == true) {
-        AppRoute.hostLobby.go(
-          pathParams: {'roomCode': roomCode},
-        );
-      } else {
-        AppRoute.guestLobby.go(
-          pathParams: {'roomCode': roomCode},
-        );
-      }
+      AppRoute.lobby.go(pathParams: {'roomCode': roomCode});
       return response;
     });
   }
@@ -229,9 +207,7 @@ class RoomController extends BaseController {
       log('create public table ${result.toJson()}');
       snapshot.value = result;
       _watch(result.roomId);
-      AppRoute.hostLobby.go(
-        pathParams: {'roomCode': result.joinCode},
-      );
+      AppRoute.lobby.go(pathParams: {'roomCode': result.joinCode});
     });
   }
 
@@ -258,7 +234,7 @@ class RoomController extends BaseController {
       snapshot.value = result;
 
       _watch(result.roomId);
-      AppRoute.guestLobby.go(pathParams: {'roomCode': result.joinCode});
+      AppRoute.lobby.go(pathParams: {'roomCode': result.joinCode});
     });
   }
 

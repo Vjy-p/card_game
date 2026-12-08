@@ -1,4 +1,7 @@
 import 'package:card_game/core/theme/app_colors.dart';
+import 'package:card_game/core/theme/app_spacing.dart';
+import 'package:card_game/features/online/lobby/presentation/widgets/leave_room_button.dart';
+import 'package:card_game/features/online/lobby/presentation/widgets/start_game_button.dart';
 import 'package:card_game/features/online/room/controllers/room_controller.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
@@ -8,8 +11,18 @@ class LobbyFooter extends GetView<RoomController> {
 
   @override
   Widget build(BuildContext context) {
-    return Obx(
-      () => Padding(
+    return Obx(() {
+      final statusText = controller.gameStarted
+          ? 'Starting game...'
+          : controller.isHost
+          ? (controller.canStart
+                ? 'Ready to start!'
+                : 'Waiting for more players...')
+          : (controller.playerCount >= 2
+                ? 'Waiting for host to start...'
+                : 'Waiting for more players...');
+
+      return Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
           children: [
@@ -19,14 +32,17 @@ class LobbyFooter extends GetView<RoomController> {
             ),
             const SizedBox(height: 6),
             Text(
-              controller.canStart
-                  ? 'Ready to start!'
-                  : 'Waiting for more players...',
+              statusText,
               style: const TextStyle(color: AppColors.textSecondary),
             ),
+            const SizedBox(height: AppSpacing.sm),
+            if (controller.isHost)
+              const StartGameButton()
+            else
+              const LeaveRoomButton(),
           ],
         ),
-      ),
-    );
+      );
+    });
   }
 }

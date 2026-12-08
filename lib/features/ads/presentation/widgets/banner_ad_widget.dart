@@ -8,7 +8,13 @@ import 'package:get/get.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 
 class BannerAdWidget extends StatefulWidget {
-  const BannerAdWidget({super.key});
+  const BannerAdWidget({
+    super.key,
+    this.horizontalPadding = 0,
+    this.verticalPadding = 10,
+  });
+  final double horizontalPadding;
+  final double verticalPadding;
 
   @override
   BannerAdWidgetState createState() => BannerAdWidgetState();
@@ -90,7 +96,10 @@ class BannerAdWidgetState extends State<BannerAdWidget> {
             width: ad.size.width.toDouble(),
             height: ad.size.height.toDouble(),
             decoration: BoxDecoration(borderRadius: BorderRadius.circular(12)),
-            margin: const EdgeInsets.symmetric(vertical: 10),
+            margin: EdgeInsets.symmetric(
+              horizontal: widget.horizontalPadding,
+              vertical: widget.verticalPadding,
+            ),
             clipBehavior: Clip.antiAlias,
             child: AdWidget(ad: ad),
           ).animate().fadeIn().scaleY(begin: -0.2)

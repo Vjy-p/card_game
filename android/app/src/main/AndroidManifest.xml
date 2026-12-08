@@ -39,7 +39,7 @@
                      android:host="login-callback" />
             </intent-filter>
 
-            <meta-data
+            <!-- <meta-data
                 android:name="flutter_deeplinking_enabled"
                 android:value="true" />
             <intent-filter android:autoVerify="true">
@@ -51,7 +51,7 @@
                     android:host="vjy-p.github.io"
                     android:pathPrefix="/" />
                 <!-- <data  android:pathPrefix /> -->
-            </intent-filter>
+            <!-- </intent-filter> --> 
         </activity>
 
         <!--  AdMob app ID: -->

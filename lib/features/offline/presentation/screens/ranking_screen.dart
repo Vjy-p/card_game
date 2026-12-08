@@ -10,19 +10,21 @@ import 'package:card_game/utils/custom_back_button.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
-class RankingScreen extends StatelessWidget {
+class RankingScreen extends GetView<GameController> {
   const RankingScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return GetBuilder<GameController>(
-      builder: (controller) {
-        return Scaffold(
-          appBar: AppBar(
-            leading: const CustomBackButton(),
-            title: const Text('Winners'),
-          ),
-          body: ListView.separated(
+    return Scaffold(
+      appBar: AppBar(
+        leading: const CustomBackButton(),
+        title: const Text('Winners'),
+      ),
+      body: Align(
+        alignment: AlignmentGeometry.topCenter,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 1120),
+          child: ListView.separated(
             itemCount: controller.winners.length,
             padding: const EdgeInsets.symmetric(
               vertical: AppSpacing.sm,
@@ -138,42 +140,51 @@ class RankingScreen extends StatelessWidget {
               return const SizedBox(height: AppSpacing.sm);
             },
           ),
-          bottomNavigationBar: BottomAppBar(
-            child: Row(
-              spacing: AppSpacing.sm,
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                Expanded(
-                  child: ActionButton(
-                    onPressed: () {
-                      controller.clearData();
-                      AppRoute.home.offAll();
-                    },
-                    label: 'Home',
-                    icon: const Icon(Icons.home_rounded, size: 18),
-                  ),
-                ),
-                Expanded(
-                  child: ActionButton(
-                    highlighted: true,
-                    onPressed: () async {
-                      Get.back();
-                      await controller.restart();
-                    },
-                    label: 'Play again',
-                    icon: const Icon(
-                      Icons.restart_alt,
-                      size: 18,
-                      color: AppColors.actionPrimaryForeground,
+        ),
+      ),
+      bottomNavigationBar: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 1120),
+            child: BottomAppBar(
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                spacing: AppSpacing.sm,
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Expanded(
+                    child: ActionButton(
+                      onPressed: () {
+                        controller.clearData();
+                        AppRoute.home.offAll();
+                      },
+                      label: 'Home',
+                      icon: const Icon(Icons.home_rounded, size: 18),
                     ),
                   ),
-                ),
-              ],
+                  Expanded(
+                    child: ActionButton(
+                      highlighted: true,
+                      onPressed: () async {
+                        Get.back();
+                        await controller.restart();
+                      },
+                      label: 'Play again',
+                      icon: const Icon(
+                        Icons.restart_alt,
+                        size: 18,
+                        color: AppColors.actionPrimaryForeground,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
-        );
-      },
+        ],
+      ),
     );
   }
 }

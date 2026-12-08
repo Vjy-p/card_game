@@ -6,7 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 abstract final class AppTheme {
-  static const double webDialogMaxWidth = 700;
+  static const double webDialogMaxWidth = 600;
 
   static BoxConstraints? dialogConstraints({bool isWeb = kIsWeb}) =>
       isWeb ? const BoxConstraints(maxWidth: webDialogMaxWidth) : null;
@@ -87,7 +87,10 @@ abstract final class AppTheme {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(AppRadius.md),
-          borderSide: const BorderSide(color: AppColors.actionBorder, width: 1.5),
+          borderSide: const BorderSide(
+            color: AppColors.actionBorder,
+            width: 1.5,
+          ),
         ),
         errorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(AppRadius.md),
