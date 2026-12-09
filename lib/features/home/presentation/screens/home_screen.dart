@@ -17,9 +17,9 @@ import 'package:card_game/features/offline/controllers/game_config.dart';
 import 'package:card_game/features/offline/engine/game_engine.dart';
 import 'package:card_game/features/offline/presentation/widgets/user/action_bar/action_button.dart';
 import 'package:card_game/features/online/room/controllers/join_table_controller.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
 
 class HomeScreen extends GetView<HomeController> {
   const HomeScreen({super.key});

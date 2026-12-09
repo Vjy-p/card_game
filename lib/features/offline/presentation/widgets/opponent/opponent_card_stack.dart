@@ -2,7 +2,7 @@ import 'dart:math' as math;
 
 import 'package:card_game/core/theme/app_colors.dart';
 import 'package:card_game/features/offline/presentation/widgets/cards/card_back.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class OpponentCardStack extends StatelessWidget {
   final int cardCount;

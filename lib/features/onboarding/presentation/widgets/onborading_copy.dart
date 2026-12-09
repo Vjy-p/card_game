@@ -1,7 +1,7 @@
 import 'package:card_game/core/theme/app_colors.dart';
 import 'package:card_game/core/theme/app_spacing.dart';
 import 'package:card_game/features/onboarding/models/onboarding_page_content.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class OnboardingCopy extends StatelessWidget {
   const OnboardingCopy({super.key, required this.content});

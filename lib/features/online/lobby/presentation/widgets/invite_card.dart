@@ -1,9 +1,9 @@
 import 'package:card_game/core/theme/app_colors.dart';
 import 'package:card_game/features/online/room/controllers/room_controller.dart';
 import 'package:card_game/utils/custom_toast.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
 
 class InviteCard extends GetView<RoomController> {
   const InviteCard({super.key});

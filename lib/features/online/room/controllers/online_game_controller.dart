@@ -14,8 +14,8 @@ import 'package:card_game/features/online/room/models/seat_player.dart';
 import 'package:card_game/features/online/room/repositories/online_game_services.dart';
 import 'package:card_game/utils/custom_toast.dart';
 import 'package:confetti/confetti.dart';
-import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
 
 class OnlineGameController extends BaseController {
   OnlineGameController(

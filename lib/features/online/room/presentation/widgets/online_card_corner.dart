@@ -1,5 +1,5 @@
 import 'package:card_game/features/online/room/models/card_model.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class OnlineCardCorner extends StatelessWidget {
   const OnlineCardCorner({super.key, required this.card, this.rotate = false});

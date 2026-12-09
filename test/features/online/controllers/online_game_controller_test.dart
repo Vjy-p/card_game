@@ -13,9 +13,9 @@ import 'package:card_game/features/online/room/presentation/widgets/online_card_
 import 'package:card_game/features/online/room/presentation/widgets/online_joker_tile.dart';
 import 'package:card_game/features/online/room/repositories/online_game_services.dart';
 import 'package:card_game/features/online/room/repositories/supabase_room_repository.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
 
 class _FakeAdsController extends AdsController {
   int showCalls = 0;

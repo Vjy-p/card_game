@@ -1,7 +1,7 @@
 import 'package:card_game/core/widgets/card_flight_overlay.dart';
 import 'package:card_game/features/offline/models/playing_card.dart';
-import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
 
 typedef AnimationTask = Future<void> Function();
 

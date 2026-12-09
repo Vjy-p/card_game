@@ -1,7 +1,7 @@
 import 'package:card_game/core/router/app_route.dart';
 import 'package:card_game/core/theme/app_colors.dart';
 import 'package:card_game/core/theme/app_spacing.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class HomeFooterWidget extends StatelessWidget {
   const HomeFooterWidget({super.key});

@@ -2,7 +2,7 @@ import 'package:card_game/features/offline/models/action_state.dart';
 import 'package:card_game/features/offline/models/playing_card.dart';
 import 'package:card_game/features/offline/presentation/widgets/user/action_bar/action_bar.dart';
 import 'package:card_game/features/offline/presentation/widgets/user/user_card_stack.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class UserWidget extends StatelessWidget {
   const UserWidget({

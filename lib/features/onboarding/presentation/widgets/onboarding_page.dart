@@ -2,7 +2,7 @@ import 'package:card_game/core/theme/app_spacing.dart';
 import 'package:card_game/features/onboarding/models/onboarding_page_content.dart';
 import 'package:card_game/features/onboarding/presentation/widgets/onboarding_visual.dart';
 import 'package:card_game/features/onboarding/presentation/widgets/onborading_copy.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class OnboardingPage extends StatelessWidget {
   const OnboardingPage({

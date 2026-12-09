@@ -6,7 +6,7 @@ import 'dart:ui';
 import 'package:card_game/core/responsive/get_device.dart';
 import 'package:card_game/core/theme/app_colors.dart';
 import 'package:card_game/core/theme/card_dimensions.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Shared geometry helpers for resolving table card positions across offline
 /// and online games.

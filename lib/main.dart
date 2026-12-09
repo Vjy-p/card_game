@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:developer';
 import 'dart:ui';
 
+import 'package:card_game/core/router/app_material_app.dart';
 import 'package:card_game/core/router/app_pages.dart';
 import 'package:card_game/core/router/bindings.dart';
 import 'package:card_game/core/router/web_route_helper.dart';
@@ -11,13 +12,13 @@ import 'package:card_game/firebase_options.dart';
 import 'package:card_game/utils/constants/constants.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_web_plugins/url_strategy.dart';
 import 'package:fluttertoast/fluttertoast.dart';
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:google_sign_in/google_sign_in.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 Future<void> main() async {
@@ -98,10 +99,10 @@ class _CardGameAppState extends State<CardGameApp> {
 
   @override
   Widget build(BuildContext context) {
-    return GetMaterialApp(
+    return AppMaterialApp(
       title: 'Card Game',
       debugShowCheckedModeBanner: false,
-      theme: AppTheme.dark,
+
       scrollBehavior: const MaterialScrollBehavior().copyWith(
         dragDevices: {
           PointerDeviceKind.mouse,
@@ -111,6 +112,7 @@ class _CardGameAppState extends State<CardGameApp> {
           PointerDeviceKind.unknown,
         },
       ),
+      theme: AppTheme.dark,
       darkTheme: AppTheme.dark,
       themeMode: ThemeMode.dark,
       defaultTransition: Transition.cupertino,

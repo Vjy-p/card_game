@@ -1,9 +1,8 @@
 import 'package:card_game/core/theme/app_colors.dart';
 import 'package:card_game/core/theme/app_motion.dart';
 import 'package:card_game/core/theme/card_dimensions.dart';
-import 'package:card_game/core/widgets/smooth_animations.dart';
 import 'package:card_game/features/offline/presentation/widgets/cards/card_back.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class OnlineClosedDeck extends StatefulWidget {
   const OnlineClosedDeck({
@@ -65,77 +64,72 @@ class _OnlineClosedDeckState extends State<OnlineClosedDeck>
         ? stackCount
         : widget.remainingCards;
 
-    return SmoothEntrance(
-      offset: const Offset(0, -10),
-      duration: AppMotion.standard,
-      child: Tooltip(
-        message: widget.enabled
-            ? 'Draw a card (${widget.remainingCards})'
-            : '${widget.remainingCards} cards left',
-        child: MouseRegion(
-          onEnter: (_) => _setHovered(true),
-          onExit: (_) => _setHovered(false),
-          cursor: widget.enabled
-              ? SystemMouseCursors.click
-              : MouseCursor.defer,
-          child: GestureDetector(
-            onTap: _handleTap,
-            child: AnimatedBuilder(
-              animation: _scaleAnimation,
-              builder: (context, child) {
-                return Transform.scale(
-                  scale: _scaleAnimation.value,
-                  child: child,
-                );
-              },
-              child: AnimatedOpacity(
-                opacity: widget.enabled ? 1.0 : 0.55,
+    return Tooltip(
+      message: widget.enabled
+          ? 'Draw a card (${widget.remainingCards})'
+          : '${widget.remainingCards} cards left',
+      child: MouseRegion(
+        onEnter: (_) => _setHovered(true),
+        onExit: (_) => _setHovered(false),
+        cursor: widget.enabled ? SystemMouseCursors.click : MouseCursor.defer,
+        child: GestureDetector(
+          onTap: _handleTap,
+          child: AnimatedBuilder(
+            animation: _scaleAnimation,
+            builder: (context, child) {
+              return Transform.scale(
+                scale: _scaleAnimation.value,
+                child: child,
+              );
+            },
+            child: AnimatedOpacity(
+              opacity: widget.enabled ? 1.0 : 0.55,
+              duration: AppMotion.fast,
+              child: AnimatedScale(
+                scale: _isHovered && widget.enabled ? 1.04 : 1.0,
                 duration: AppMotion.fast,
-                child: AnimatedScale(
-                  scale: _isHovered && widget.enabled ? 1.04 : 1.0,
-                  duration: AppMotion.fast,
-                  curve: AppMotion.standardCurve,
-                  child: SizedBox(
-                    width: cardWidth + (stackOffset * (stackCount - 1)),
-                    height: cardHeight,
-                    child: Stack(
-                      alignment: Alignment.center,
-                      children: List.generate(visibleCards, (index) {
-                        final isTop = index == visibleCards - 1;
-                        return Positioned(
-                          left: index * stackOffset,
-                          child: Container(
-                            width: cardWidth,
-                            height: cardHeight,
-                            alignment: Alignment.center,
-                            decoration: BoxDecoration(
-                              color: AppColors.cardBackBase,
-                              borderRadius: BorderRadius.circular(4),
-                              border: Border.all(
-                                color: isTop && widget.enabled
-                                    ? AppColors.actionBorder
-                                    : AppColors.cardBackBorder,
-                                width: isTop && widget.enabled ? 1.5 : 1.0,
-                              ),
-                              boxShadow: isTop
-                                  ? [
-                                      BoxShadow(
-                                        color: widget.enabled
-                                            ? AppColors.actionPrimary
-                                                  .withValues(alpha: 0.35)
-                                            : AppColors.cardShadow,
-                                        blurRadius: widget.enabled ? 12 : 6,
-                                        offset: const Offset(0, 3),
-                                      ),
-                                    ]
-                                  : null,
+                curve: AppMotion.standardCurve,
+                child: SizedBox(
+                  width: cardWidth + (stackOffset * (stackCount - 1)),
+                  height: cardHeight,
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: List.generate(visibleCards, (index) {
+                      final isTop = index == visibleCards - 1;
+                      return Positioned(
+                        left: index * stackOffset,
+                        child: Container(
+                          width: cardWidth,
+                          height: cardHeight,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: AppColors.cardBackBase,
+                            borderRadius: BorderRadius.circular(4),
+                            border: Border.all(
+                              color: isTop && widget.enabled
+                                  ? AppColors.actionBorder
+                                  : AppColors.cardBackBorder,
+                              width: isTop && widget.enabled ? 1.5 : 1.0,
                             ),
-                            clipBehavior: Clip.antiAlias,
-                            child: const CardBack(),
+                            boxShadow: isTop
+                                ? [
+                                    BoxShadow(
+                                      color: widget.enabled
+                                          ? AppColors.actionPrimary.withValues(
+                                              alpha: 0.35,
+                                            )
+                                          : AppColors.cardShadow,
+                                      blurRadius: widget.enabled ? 12 : 6,
+                                      offset: const Offset(0, 3),
+                                    ),
+                                  ]
+                                : null,
                           ),
-                        );
-                      }),
-                    ),
+                          clipBehavior: Clip.antiAlias,
+                          child: const CardBack(),
+                        ),
+                      );
+                    }),
                   ),
                 ),
               ),

@@ -2,7 +2,7 @@ import 'package:card_game/core/responsive/get_device.dart';
 import 'package:card_game/core/theme/app_motion.dart';
 import 'package:card_game/features/offline/models/playing_card.dart';
 import 'package:card_game/features/offline/presentation/widgets/cards/card_face.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class UserCardTile extends StatelessWidget {
   const UserCardTile({

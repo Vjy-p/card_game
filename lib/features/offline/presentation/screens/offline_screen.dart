@@ -12,8 +12,8 @@ import 'package:card_game/features/offline/presentation/widgets/table/table_widg
 import 'package:card_game/features/offline/presentation/widgets/user/action_bar/action_button.dart';
 import 'package:card_game/utils/custom_back_button.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
 
 class OfflineScreen extends StatelessWidget {
   OfflineScreen({super.key});

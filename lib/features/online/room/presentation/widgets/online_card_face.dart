@@ -1,7 +1,7 @@
 import 'package:card_game/core/theme/app_colors.dart';
 import 'package:card_game/features/online/room/models/card_model.dart';
 import 'package:card_game/features/online/room/presentation/widgets/online_card_corner.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class OnlineCardFace extends StatelessWidget {
   const OnlineCardFace({super.key, required this.card, this.isLocked = false});

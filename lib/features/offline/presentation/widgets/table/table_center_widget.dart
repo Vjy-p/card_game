@@ -4,8 +4,8 @@ import 'package:card_game/features/offline/models/action_state.dart';
 import 'package:card_game/features/offline/presentation/widgets/game_turn_indicator.dart';
 import 'package:card_game/features/offline/presentation/widgets/game_winner_indicator.dart';
 import 'package:card_game/features/offline/presentation/widgets/table/center_table/center_area.dart';
-import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
 
 class TableCenterWidget extends GetView<GameController> {
   const TableCenterWidget({super.key, required this.constraints});

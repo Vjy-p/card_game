@@ -1,6 +1,6 @@
 import 'package:card_game/features/offline/models/card_suit.dart';
 import 'package:card_game/features/offline/models/playing_card.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class CardCorner extends StatelessWidget {
   const CardCorner({super.key, required this.card, this.rotate = false});

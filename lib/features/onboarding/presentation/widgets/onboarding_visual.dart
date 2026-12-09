@@ -3,7 +3,7 @@ import 'package:card_game/core/theme/app_radius.dart';
 import 'package:card_game/core/theme/app_spacing.dart';
 import 'package:card_game/features/onboarding/models/onboarding_page_content.dart';
 import 'package:card_game/features/onboarding/presentation/widgets/mini_playing_card.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class OnboardingVisual extends StatelessWidget {
   const OnboardingVisual({required this.type, super.key});

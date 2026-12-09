@@ -8,8 +8,8 @@ import 'package:card_game/features/online/room/controllers/online_game_controlle
 import 'package:card_game/features/online/room/models/card_model.dart';
 import 'package:card_game/features/online/room/presentation/widgets/online_card_face.dart';
 import 'package:card_game/utils/custom_toast.dart';
-import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
 
 class OnlineDeclareBottomsheet extends StatefulWidget {
   const OnlineDeclareBottomsheet({

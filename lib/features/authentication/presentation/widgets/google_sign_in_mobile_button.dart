@@ -1,7 +1,7 @@
 import 'package:card_game/features/authentication/controllers/authentication_controller.dart';
 import 'package:card_game/utils/custom_loading.dart';
-import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
 
 Widget getGoogleSignInButton({Future<void> Function()? onPressed}) {
   return GoogleSignInMobileButton(onPressed: onPressed!);

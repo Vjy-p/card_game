@@ -1,3 +1,4 @@
+import 'package:card_game/core/router/app_material_app.dart';
 import 'package:card_game/core/services/common_services.dart';
 import 'package:card_game/core/theme/app_theme.dart';
 import 'package:card_game/features/ads/controllers/ads_controller.dart';
@@ -12,9 +13,9 @@ import 'package:card_game/features/offline/models/playing_card.dart';
 import 'package:card_game/features/offline/presentation/screens/ranking_screen.dart';
 import 'package:card_game/features/offline/presentation/widgets/user/action_bar/declare_card_sheet.dart';
 import 'package:card_game/features/offline/presentation/widgets/user/action_bar/fourth_card_bottom_sheet.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
 
 class _FakeAdsController extends AdsController {
   @override
@@ -65,7 +66,7 @@ void main() {
 
     final hand = _buildWinningHand();
     await tester.pumpWidget(
-      GetMaterialApp(
+      AppMaterialApp(
         theme: AppTheme.dark,
         home: Scaffold(body: FourthCardBottomSheet(cards: hand)),
       ),
@@ -105,7 +106,7 @@ void main() {
 
     final hand = _buildWinningHand();
     await tester.pumpWidget(
-      GetMaterialApp(
+      AppMaterialApp(
         theme: AppTheme.dark,
         home: Scaffold(
           body: DeclareCardSheet(cards: hand, fourthCard: const []),
@@ -148,7 +149,7 @@ void main() {
     controller.winners = List.from(controller.players);
 
     await tester.pumpWidget(
-      GetMaterialApp(
+      AppMaterialApp(
         theme: AppTheme.dark,
         home: const RankingScreen(),
       ),

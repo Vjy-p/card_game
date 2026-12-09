@@ -2,10 +2,10 @@ import 'dart:developer';
 
 import 'package:card_game/utils/constants/constants.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:get/get.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
+import 'package:material_ui/material_ui.dart';
 
 class BannerAdWidget extends StatefulWidget {
   const BannerAdWidget({

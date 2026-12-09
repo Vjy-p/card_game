@@ -2,8 +2,8 @@ import 'package:card_game/core/theme/app_colors.dart';
 import 'package:card_game/features/online/room/controllers/online_game_controller.dart';
 import 'package:card_game/features/online/room/models/room_lobby_snapshot.dart';
 import 'package:card_game/features/online/room/presentation/widgets/turn_glow_widget.dart';
-import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
 
 class PlayerWidget extends GetView<OnlineGameController> {
   const PlayerWidget({super.key, this.player, this.isHost = false});

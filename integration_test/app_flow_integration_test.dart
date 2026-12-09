@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:card_game/core/router/app_material_app.dart';
 import 'package:card_game/core/router/app_pages.dart';
 import 'package:card_game/core/router/app_route.dart';
 import 'package:card_game/core/services/common_services.dart';
@@ -16,10 +17,10 @@ import 'package:card_game/features/online/room/controllers/room_controller.dart'
 import 'package:card_game/features/online/room/models/online_table_entities.dart';
 import 'package:card_game/features/online/room/models/room_lobby_snapshot.dart';
 import 'package:card_game/features/online/room/repositories/supabase_room_repository.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:integration_test/integration_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 class _FakeAdsController extends AdsController {
   @override
@@ -140,7 +141,7 @@ void main() {
     tester,
   ) async {
     await tester.pumpWidget(
-      GetMaterialApp(
+      AppMaterialApp(
         theme: AppTheme.dark,
         initialRoute: AppRoute.onboarding.path,
         getPages: AppPages.routes,
@@ -159,7 +160,7 @@ void main() {
     tester,
   ) async {
     await tester.pumpWidget(
-      GetMaterialApp(
+      AppMaterialApp(
         theme: AppTheme.dark,
         initialRoute: AppRoute.home.path,
         getPages: AppPages.routes,
@@ -207,7 +208,7 @@ void main() {
     tester,
   ) async {
     await tester.pumpWidget(
-      GetMaterialApp(
+      AppMaterialApp(
         theme: AppTheme.dark,
         initialRoute: AppRoute.home.path,
         getPages: AppPages.routes,
@@ -255,7 +256,7 @@ void main() {
     tester,
   ) async {
     await tester.pumpWidget(
-      GetMaterialApp(
+      AppMaterialApp(
         theme: AppTheme.dark,
         initialRoute: AppRoute.home.path,
         getPages: AppPages.routes,

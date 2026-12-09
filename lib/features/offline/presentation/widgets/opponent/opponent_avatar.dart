@@ -1,8 +1,8 @@
 import 'package:card_game/core/theme/app_colors.dart';
 import 'package:card_game/core/theme/app_motion.dart';
 import 'package:card_game/features/online/room/presentation/widgets/turn_glow_widget.dart';
-import 'package:flutter/material.dart';
 import 'package:glass/glass.dart';
+import 'package:material_ui/material_ui.dart';
 
 class OpponentAvatar extends StatelessWidget {
   const OpponentAvatar({

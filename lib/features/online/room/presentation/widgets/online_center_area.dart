@@ -12,8 +12,8 @@ import 'package:card_game/features/online/room/presentation/widgets/online_joker
 import 'package:card_game/features/online/room/presentation/widgets/online_open_card.dart';
 import 'package:card_game/utils/custom_toast.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
 
 class OnlineTableCenterArea extends GetView<OnlineGameController> {
   const OnlineTableCenterArea({super.key, required this.constraints});

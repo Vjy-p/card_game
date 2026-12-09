@@ -3,14 +3,13 @@ import 'package:card_game/core/router/app_route.dart';
 import 'package:card_game/core/theme/app_colors.dart';
 import 'package:card_game/core/theme/app_radius.dart';
 import 'package:card_game/core/theme/app_spacing.dart';
-import 'package:card_game/core/widgets/smooth_animations.dart';
 import 'package:card_game/features/offline/presentation/widgets/user/action_bar/action_button.dart';
 import 'package:card_game/features/online/room/controllers/online_game_controller.dart';
 import 'package:card_game/features/online/room/presentation/widgets/online_card_face.dart';
 import 'package:card_game/utils/custom_back_button.dart';
 import 'package:confetti/confetti.dart';
-import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
 
 class OnlineRankingScreen extends StatefulWidget {
   const OnlineRankingScreen({super.key});
@@ -79,134 +78,137 @@ class _OnlineRankingScreenState extends State<OnlineRankingScreen> {
                             ),
                           )
                         : ListView.separated(
-                      itemCount: controller.rankings.length,
-                      padding: const EdgeInsets.symmetric(
-                        vertical: AppSpacing.sm,
-                        horizontal: AppSpacing.md,
-                      ),
-                      itemBuilder: (context, index) {
-                        final player = controller.rankings[index];
-                        final isFirst = index == 0;
-                        final handWidth = player.cards.isEmpty
-                            ? 65.0
-                            : 65.0 + (player.cards.length - 1) * 26.0;
-
-                        return SmoothEntrance(
-                          delayFraction: (index * 0.08).clamp(0.0, 0.35),
-                          child: ExpansionTile(
-                            initiallyExpanded: isFirst,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(AppRadius.md),
-                              side: BorderSide(
-                                color: isFirst
-                                    ? AppColors.actionPrimary.withValues(
-                                        alpha: 0.6,
-                                      )
-                                    : AppColors.borderSubtle,
-                              ),
-                            ),
-                            collapsedShape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(AppRadius.md),
-                              side: BorderSide(
-                                color: isFirst
-                                    ? AppColors.actionPrimary.withValues(
-                                        alpha: 0.5,
-                                      )
-                                    : AppColors.borderSubtle,
-                              ),
-                            ),
-                            dense: true,
-                            backgroundColor: AppColors.surfaceElevated,
-                            collapsedBackgroundColor: AppColors.surfacePrimary,
-                            leading: CircleAvatar(
-                              radius: 18,
-                              backgroundColor: isFirst
-                                  ? AppColors.gold
-                                  : AppColors.backgroundSecondary,
-                              child: isFirst
-                                  ? const Icon(
-                                      Icons.emoji_events_rounded,
-                                      color: AppColors.actionPrimaryForeground,
-                                      size: 18,
-                                    )
-                                  : Text(
-                                      '#${index + 1}',
-                                      style: const TextStyle(
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.bold,
-                                        color: AppColors.textSecondary,
-                                      ),
-                                    ),
-                            ),
-                            title: Text(
-                              player.name,
-                              style: TextStyle(
-                                fontSize: 16,
-                                color: isFirst
-                                    ? AppColors.gold
-                                    : AppColors.textSecondary,
-                                fontWeight: isFirst
-                                    ? FontWeight.bold
-                                    : FontWeight.w500,
-                              ),
-                            ),
-                            trailing: Text(
-                              '${player.score} pts',
-                              style: TextStyle(
-                                fontSize: 15,
-                                fontWeight: FontWeight.w800,
-                                color: isFirst
-                                    ? AppColors.textPrimary
-                                    : AppColors.textSecondary,
-                              ),
-                            ),
-                            tilePadding: const EdgeInsets.symmetric(
+                            itemCount: controller.rankings.length,
+                            padding: const EdgeInsets.symmetric(
+                              vertical: AppSpacing.sm,
                               horizontal: AppSpacing.md,
                             ),
-                            childrenPadding: const EdgeInsets.fromLTRB(
-                              AppSpacing.md,
-                              0,
-                              AppSpacing.md,
-                              AppSpacing.md,
-                            ),
-                            children: [
-                              SingleChildScrollView(
-                                scrollDirection: Axis.horizontal,
-                                physics: const BouncingScrollPhysics(),
-                                child: SizedBox(
-                                  width: handWidth,
-                                  height: 105,
-                                  child: Stack(
-                                    clipBehavior: Clip.none,
-                                    children: List.generate(
-                                      player.cards.length,
-                                      (i) {
-                                        return Positioned(
-                                          top: 0,
-                                          left: i * 26.0,
-                                          child: SizedBox(
-                                            width: 65,
-                                            child: AspectRatio(
-                                              aspectRatio: 0.656,
-                                              child: OnlineCardFace(
-                                                card: player.cards[i],
-                                              ),
-                                            ),
-                                          ),
-                                        );
-                                      },
-                                    ),
+                            itemBuilder: (context, index) {
+                              final player = controller.rankings[index];
+                              final isFirst = index == 0;
+                              final handWidth = player.cards.isEmpty
+                                  ? 65.0
+                                  : 65.0 + (player.cards.length - 1) * 26.0;
+
+                              return ExpansionTile(
+                                initiallyExpanded: isFirst,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(
+                                    AppRadius.md,
+                                  ),
+                                  side: BorderSide(
+                                    color: isFirst
+                                        ? AppColors.actionPrimary.withValues(
+                                            alpha: 0.6,
+                                          )
+                                        : AppColors.borderSubtle,
                                   ),
                                 ),
-                              ),
-                            ],
+                                collapsedShape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(
+                                    AppRadius.md,
+                                  ),
+                                  side: BorderSide(
+                                    color: isFirst
+                                        ? AppColors.actionPrimary.withValues(
+                                            alpha: 0.5,
+                                          )
+                                        : AppColors.borderSubtle,
+                                  ),
+                                ),
+                                dense: true,
+                                backgroundColor: AppColors.surfaceElevated,
+                                collapsedBackgroundColor:
+                                    AppColors.surfacePrimary,
+                                leading: CircleAvatar(
+                                  radius: 18,
+                                  backgroundColor: isFirst
+                                      ? AppColors.gold
+                                      : AppColors.backgroundSecondary,
+                                  child: isFirst
+                                      ? const Icon(
+                                          Icons.emoji_events_rounded,
+                                          color:
+                                              AppColors.actionPrimaryForeground,
+                                          size: 18,
+                                        )
+                                      : Text(
+                                          '#${index + 1}',
+                                          style: const TextStyle(
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.bold,
+                                            color: AppColors.textSecondary,
+                                          ),
+                                        ),
+                                ),
+                                title: Text(
+                                  player.name,
+                                  style: TextStyle(
+                                    fontSize: 16,
+                                    color: isFirst
+                                        ? AppColors.gold
+                                        : AppColors.textSecondary,
+                                    fontWeight: isFirst
+                                        ? FontWeight.bold
+                                        : FontWeight.w500,
+                                  ),
+                                ),
+                                trailing: Text(
+                                  '${player.score} pts',
+                                  style: TextStyle(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w800,
+                                    color: isFirst
+                                        ? AppColors.textPrimary
+                                        : AppColors.textSecondary,
+                                  ),
+                                ),
+                                tilePadding: const EdgeInsets.symmetric(
+                                  horizontal: AppSpacing.md,
+                                ),
+                                childrenPadding: const EdgeInsets.fromLTRB(
+                                  AppSpacing.md,
+                                  0,
+                                  AppSpacing.md,
+                                  AppSpacing.md,
+                                ),
+                                children: [
+                                  SingleChildScrollView(
+                                    scrollDirection: Axis.horizontal,
+                                    physics: const BouncingScrollPhysics(),
+                                    child: SizedBox(
+                                      width: handWidth,
+                                      height: 105,
+                                      child: Stack(
+                                        clipBehavior: Clip.none,
+                                        children: List.generate(
+                                          player.cards.length,
+                                          (i) {
+                                            return Positioned(
+                                              top: 0,
+                                              left: i * 26.0,
+                                              child: SizedBox(
+                                                width: 65,
+                                                child: AspectRatio(
+                                                  aspectRatio: 0.656,
+                                                  child: OnlineCardFace(
+                                                    card: player.cards[i],
+                                                  ),
+                                                ),
+                                              ),
+                                            );
+                                          },
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              );
+                            },
+                            separatorBuilder: (context, index) {
+                              return const SizedBox(height: AppSpacing.sm);
+                            },
                           ),
-                        );
-                      },
-                      separatorBuilder: (context, index) {
-                        return const SizedBox(height: AppSpacing.sm);
-                      },
-                    ),
                   ),
                 ),
                 bottomNavigationBar: BottomAppBar(

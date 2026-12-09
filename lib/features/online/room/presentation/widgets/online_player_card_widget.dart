@@ -2,7 +2,7 @@ import 'package:card_game/core/theme/card_dimensions.dart';
 import 'package:card_game/features/offline/presentation/widgets/cards/card_back.dart';
 import 'package:card_game/features/online/room/models/online_player_view_data.dart';
 import 'package:card_game/features/online/room/presentation/widgets/online_card_face.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class OnlinePlayerCardWidget extends StatelessWidget {
   const OnlinePlayerCardWidget({super.key, required this.data, this.onTap});

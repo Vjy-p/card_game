@@ -2,8 +2,8 @@ import 'dart:async';
 
 import 'package:card_game/core/router/app_route.dart';
 import 'package:card_game/features/onboarding/models/onboarding_page_content.dart';
-import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
 
 class OnboardingController extends GetxController {
   // State variables

@@ -3,9 +3,9 @@ import 'package:card_game/features/home/controllers/home_controller.dart';
 import 'package:card_game/features/home/presentation/screens/home_screen.dart';
 import 'package:card_game/features/legal/presentation/screens/privacy_policy_screen.dart';
 import 'package:card_game/features/legal/presentation/screens/terms_conditions_screen.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
 
 void main() {
   setUp(() {

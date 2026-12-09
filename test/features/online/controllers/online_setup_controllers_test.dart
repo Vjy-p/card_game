@@ -1,3 +1,4 @@
+import 'package:card_game/core/router/app_material_app.dart';
 import 'package:card_game/core/services/common_services.dart';
 import 'package:card_game/core/theme/app_theme.dart';
 import 'package:card_game/features/online/create_table/controller/create_table_controller.dart';
@@ -7,9 +8,9 @@ import 'package:card_game/features/online/room/controllers/join_table_controller
 import 'package:card_game/features/online/room/controllers/room_controller.dart';
 import 'package:card_game/features/online/room/models/room_lobby_snapshot.dart';
 import 'package:card_game/features/online/room/repositories/supabase_room_repository.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
 
 class _FakeRoomRepository extends Fake implements SupabaseRoomRepository {
   int joinCallCount = 0;
@@ -80,7 +81,7 @@ void main() {
     Get.put(JoinTableController());
 
     await tester.pumpWidget(
-      GetMaterialApp(
+      AppMaterialApp(
         theme: AppTheme.dark,
         home: const JoinTableScreen(),
       ),
@@ -113,7 +114,7 @@ void main() {
     final formController = Get.put(CreateTableController());
 
     await tester.pumpWidget(
-      GetMaterialApp(
+      AppMaterialApp(
         theme: AppTheme.dark,
         home: const CreateTableScreen(),
       ),

@@ -10,8 +10,8 @@ import 'package:card_game/features/offline/presentation/widgets/opponent/opponen
 import 'package:card_game/features/offline/presentation/widgets/table/table_bottom_user_widget.dart';
 import 'package:card_game/features/offline/presentation/widgets/table/table_center_widget.dart';
 import 'package:card_game/features/offline/presentation/widgets/table/table_confetti_widget.dart';
-import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
 
 class TableWidget extends StatelessWidget {
   const TableWidget({super.key});

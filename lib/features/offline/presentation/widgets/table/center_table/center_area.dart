@@ -11,8 +11,8 @@ import 'package:card_game/features/offline/presentation/widgets/table/center_tab
 import 'package:card_game/features/offline/presentation/widgets/table/center_table/open_pile.dart';
 import 'package:card_game/utils/custom_toast.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
 
 class CenterArea extends StatelessWidget {
   const CenterArea({

@@ -1,6 +1,6 @@
 import 'package:card_game/core/services/common_services.dart';
-import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
 
 class JoinTableController extends GetxController {
   final formKey = GlobalKey<FormState>();

@@ -5,7 +5,7 @@ import 'package:card_game/features/authentication/presentation/widgets/google_si
     if (dart.library.js_interop) 'google_sign_in_web_button.dart'
     if (dart.library.io) 'google_sign_in_mobile_button.dart';
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class AuthenticationForm extends StatefulWidget {
   const AuthenticationForm({super.key, required this.onGoogleSignIn});

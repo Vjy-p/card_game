@@ -5,7 +5,7 @@ import 'package:card_game/core/theme/app_spacing.dart';
 import 'package:card_game/features/offline/models/player_status.dart';
 import 'package:card_game/features/offline/presentation/widgets/opponent/opponent_avatar.dart';
 import 'package:card_game/features/offline/presentation/widgets/opponent/opponent_card_stack.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class OpponentWidget extends StatelessWidget {
   const OpponentWidget({

@@ -1,16 +1,15 @@
 import 'package:card_game/core/responsive/get_device.dart';
 import 'package:card_game/core/theme/app_colors.dart';
 import 'package:card_game/core/theme/app_spacing.dart';
-import 'package:card_game/core/widgets/smooth_animations.dart';
 import 'package:card_game/features/online/lobby/presentation/widgets/invite_card.dart';
 import 'package:card_game/features/online/lobby/presentation/widgets/leave_room_button.dart';
 import 'package:card_game/features/online/lobby/presentation/widgets/lobby_footer.dart';
 import 'package:card_game/features/online/lobby/presentation/widgets/lobby_seat.dart';
 import 'package:card_game/features/online/room/controllers/room_controller.dart';
 import 'package:card_game/utils/custom_back_button.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
 
 class LobbyScreen extends GetView<RoomController> {
   const LobbyScreen({super.key});
@@ -58,10 +57,7 @@ class LobbyScreen extends GetView<RoomController> {
                         },
                       ),
                     ),
-                    const SmoothEntrance(
-                      offset: Offset(0, 10),
-                      child: InviteCard(),
-                    ),
+                    const InviteCard(),
                     const LobbyFooter(),
                   ],
                 ),

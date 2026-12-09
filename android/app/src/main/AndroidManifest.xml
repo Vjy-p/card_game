@@ -49,9 +49,9 @@
                 <data
                     android:scheme="https"
                     android:host="vjy-p.github.io"
-                    android:pathPrefix="/" />
+                    android:pathPrefix="/" /> -->
                 <!-- <data  android:pathPrefix /> -->
-            <!-- </intent-filter> --> 
+            <!-- </intent-filter> -->
         </activity>
 
         <!--  AdMob app ID: -->

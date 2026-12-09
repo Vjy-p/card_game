@@ -2,8 +2,8 @@ import 'package:card_game/core/responsive/get_device.dart';
 import 'package:card_game/core/theme/card_dimensions.dart';
 import 'package:card_game/features/online/room/controllers/online_game_controller.dart';
 import 'package:card_game/features/online/room/presentation/widgets/user/online_user_card_tile.dart';
-import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
 
 class OnlineUserCardStack extends GetView<OnlineGameController> {
   const OnlineUserCardStack({super.key});

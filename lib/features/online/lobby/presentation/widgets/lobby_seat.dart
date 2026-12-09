@@ -2,7 +2,7 @@ import 'package:card_game/core/theme/app_colors.dart';
 import 'package:card_game/core/theme/app_motion.dart';
 import 'package:card_game/core/theme/app_spacing.dart';
 import 'package:card_game/features/online/room/models/room_lobby_snapshot.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class LobbySeat extends StatelessWidget {
   const LobbySeat({super.key, this.player, this.isHost = false});

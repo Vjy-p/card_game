@@ -5,7 +5,6 @@ import 'package:card_game/core/services/common_services.dart';
 import 'package:card_game/core/theme/app_colors.dart';
 import 'package:card_game/core/theme/app_motion.dart';
 import 'package:card_game/core/theme/app_spacing.dart';
-import 'package:card_game/core/widgets/smooth_animations.dart';
 import 'package:card_game/features/online/create_table/controller/create_table_controller.dart';
 import 'package:card_game/features/online/room/controllers/join_table_controller.dart';
 import 'package:card_game/features/online/room/controllers/room_controller.dart';
@@ -13,8 +12,8 @@ import 'package:card_game/features/online/room/models/online_table_entities.dart
 import 'package:card_game/utils/custom_back_button.dart';
 import 'package:card_game/utils/custom_loading.dart';
 import 'package:card_game/utils/custom_toast.dart';
-import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
 
 class OnlineHomeScreen extends StatefulWidget {
   const OnlineHomeScreen({super.key});
@@ -127,175 +126,158 @@ class _OnlineHomeScreenState extends State<OnlineHomeScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        SmoothEntrance(
-                          offset: const Offset(0, 10),
-                          child: Column(
-                            children: [
-                              Text(
-                                'Find a table',
-                                textAlign: TextAlign.center,
-                                style: Theme.of(
-                                  context,
-                                ).textTheme.headlineLarge,
-                              ),
-                              const SizedBox(height: AppSpacing.xs),
-                              Text(
-                                'Jump into a quick match, create a table, or join by code.',
-                                textAlign: TextAlign.center,
-                                style: Theme.of(context).textTheme.bodyLarge
-                                    ?.copyWith(color: AppColors.textSecondary),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(height: AppSpacing.lg),
-                        SmoothEntrance(
-                          delayFraction: 0.08,
-                          child: Card(
-                            child: Padding(
-                              padding: const EdgeInsets.all(AppSpacing.lg),
-                              child: Obx(() {
-                                final loading = _roomController.isLoading.value;
-                                return Column(
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.stretch,
-                                  children: [
-                                    TextField(
-                                      controller: _nameController,
-                                      enabled: !loading,
-                                      maxLength: 24,
-                                      decoration: const InputDecoration(
-                                        labelText: 'Display name',
-                                        prefixIcon: Icon(
-                                          Icons.person_outline_rounded,
-                                        ),
-                                        counterText: '',
-                                      ),
-                                    ),
-                                    const SizedBox(height: AppSpacing.md),
-                                    LayoutBuilder(
-                                      builder: (context, constraints) {
-                                        final tableSizeField =
-                                            DropdownButtonFormField<int>(
-                                              initialValue: _maxPlayers,
-                                              isExpanded: true,
-                                              decoration: const InputDecoration(
-                                                labelText: 'Table size',
-                                                prefixIcon: Icon(
-                                                  Icons.groups_rounded,
-                                                ),
-                                              ),
-                                              items: [2, 3, 4, 5, 6]
-                                                  .map(
-                                                    (value) => DropdownMenuItem(
-                                                      value: value,
-                                                      child: Text(
-                                                        '$value players',
-                                                      ),
-                                                    ),
-                                                  )
-                                                  .toList(),
-                                              onChanged: loading
-                                                  ? null
-                                                  : (value) => setState(
-                                                      () => _maxPlayers =
-                                                          value ?? 4,
-                                                    ),
-                                            );
-                                        final quickMatchButton =
-                                            AnimatedPressScale(
-                                              enabled: !loading,
-                                              child: FilledButton.icon(
-                                                style: const ButtonStyle(
-                                                  padding:
-                                                      WidgetStatePropertyAll(
-                                                        EdgeInsets.symmetric(
-                                                          vertical:
-                                                              AppSpacing.md,
-                                                          horizontal:
-                                                              AppSpacing.sm,
-                                                        ),
-                                                      ),
-                                                ),
-                                                onPressed: loading
-                                                    ? null
-                                                    : _quickMatch,
-                                                icon: loading
-                                                    ? const CustomLoading(
-                                                        dimension: 18,
-                                                        strokeWidth: 2,
-                                                      )
-                                                    : const Icon(
-                                                        Icons.bolt_rounded,
-                                                      ),
-                                                label: const Text(
-                                                  'Quick Match',
-                                                ),
-                                              ),
-                                            );
-                                        if (constraints.maxWidth >= 280) {
-                                          return Row(
-                                            spacing: AppSpacing.xxs,
-                                            children: [
-                                              Expanded(child: tableSizeField),
-                                              quickMatchButton,
-                                            ],
-                                          );
-                                        }
-                                        return Column(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.stretch,
-                                          spacing: AppSpacing.sm,
-                                          children: [
-                                            tableSizeField,
-                                            quickMatchButton,
-                                          ],
-                                        );
-                                      },
-                                    ),
-                                  ],
-                                );
-                              }),
+                        Column(
+                          children: [
+                            Text(
+                              'Find a table',
+                              textAlign: TextAlign.center,
+                              style: Theme.of(context).textTheme.headlineLarge,
                             ),
-                          ),
+                            const SizedBox(height: AppSpacing.xs),
+                            Text(
+                              'Jump into a quick match, create a table, or join by code.',
+                              textAlign: TextAlign.center,
+                              style: Theme.of(context).textTheme.bodyLarge
+                                  ?.copyWith(color: AppColors.textSecondary),
+                            ),
+                          ],
                         ),
-                        const SizedBox(height: AppSpacing.md),
-                        SmoothEntrance(
-                          delayFraction: 0.14,
-                          child: LayoutBuilder(
-                            builder: (context, constraints) {
-                              final createCard = _OnlineActionCard(
-                                title: 'Create Table',
-                                subtitle: 'Host a private or public table',
-                                icon: Icons.add_circle_outline_rounded,
-                                onTap: _openCreateTable,
-                              );
-                              final joinCard = _OnlineActionCard(
-                                title: 'Join Table',
-                                subtitle: 'Enter a room code',
-                                icon: Icons.login_rounded,
-                                onTap: _openJoinTable,
-                              );
-                              if (constraints.maxWidth >= 520) {
-                                return Row(
-                                  children: [
-                                    Expanded(child: createCard),
-                                    const SizedBox(width: AppSpacing.sm),
-                                    Expanded(child: joinCard),
-                                  ],
-                                );
-                              }
+
+                        const SizedBox(height: AppSpacing.lg),
+                        Card(
+                          child: Padding(
+                            padding: const EdgeInsets.all(AppSpacing.lg),
+                            child: Obx(() {
+                              final loading = _roomController.isLoading.value;
                               return Column(
                                 crossAxisAlignment: CrossAxisAlignment.stretch,
                                 children: [
-                                  createCard,
-                                  const SizedBox(height: AppSpacing.sm),
-                                  joinCard,
+                                  TextField(
+                                    controller: _nameController,
+                                    enabled: !loading,
+                                    maxLength: 24,
+                                    decoration: const InputDecoration(
+                                      labelText: 'Display name',
+                                      prefixIcon: Icon(
+                                        Icons.person_outline_rounded,
+                                      ),
+                                      counterText: '',
+                                    ),
+                                  ),
+                                  const SizedBox(height: AppSpacing.md),
+                                  LayoutBuilder(
+                                    builder: (context, constraints) {
+                                      final tableSizeField =
+                                          DropdownButtonFormField<int>(
+                                            initialValue: _maxPlayers,
+                                            isExpanded: true,
+                                            decoration: const InputDecoration(
+                                              labelText: 'Table size',
+                                              prefixIcon: Icon(
+                                                Icons.groups_rounded,
+                                              ),
+                                            ),
+                                            items: [2, 3, 4, 5, 6]
+                                                .map(
+                                                  (value) => DropdownMenuItem(
+                                                    value: value,
+                                                    child: Text(
+                                                      '$value players',
+                                                    ),
+                                                  ),
+                                                )
+                                                .toList(),
+                                            onChanged: loading
+                                                ? null
+                                                : (value) => setState(
+                                                    () => _maxPlayers =
+                                                        value ?? 4,
+                                                  ),
+                                          );
+                                      final quickMatchButton =
+                                          FilledButton.icon(
+                                            style: const ButtonStyle(
+                                              padding: WidgetStatePropertyAll(
+                                                EdgeInsets.symmetric(
+                                                  vertical: AppSpacing.md,
+                                                  horizontal: AppSpacing.sm,
+                                                ),
+                                              ),
+                                            ),
+                                            onPressed: loading
+                                                ? null
+                                                : _quickMatch,
+                                            icon: loading
+                                                ? const CustomLoading(
+                                                    dimension: 18,
+                                                    strokeWidth: 2,
+                                                  )
+                                                : const Icon(
+                                                    Icons.bolt_rounded,
+                                                  ),
+                                            label: const Text('Quick Match'),
+                                          );
+                                      if (constraints.maxWidth >= 280) {
+                                        return Row(
+                                          spacing: AppSpacing.xxs,
+                                          children: [
+                                            Expanded(child: tableSizeField),
+                                            quickMatchButton,
+                                          ],
+                                        );
+                                      }
+                                      return Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.stretch,
+                                        spacing: AppSpacing.sm,
+                                        children: [
+                                          tableSizeField,
+                                          quickMatchButton,
+                                        ],
+                                      );
+                                    },
+                                  ),
                                 ],
                               );
-                            },
+                            }),
                           ),
                         ),
+
+                        const SizedBox(height: AppSpacing.md),
+                        LayoutBuilder(
+                          builder: (context, constraints) {
+                            final createCard = _OnlineActionCard(
+                              title: 'Create Table',
+                              subtitle: 'Host a private or public table',
+                              icon: Icons.add_circle_outline_rounded,
+                              onTap: _openCreateTable,
+                            );
+                            final joinCard = _OnlineActionCard(
+                              title: 'Join Table',
+                              subtitle: 'Enter a room code',
+                              icon: Icons.login_rounded,
+                              onTap: _openJoinTable,
+                            );
+                            if (constraints.maxWidth >= 520) {
+                              return Row(
+                                children: [
+                                  Expanded(child: createCard),
+                                  const SizedBox(width: AppSpacing.sm),
+                                  Expanded(child: joinCard),
+                                ],
+                              );
+                            }
+                            return Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                createCard,
+                                const SizedBox(height: AppSpacing.sm),
+                                joinCard,
+                              ],
+                            );
+                          },
+                        ),
+
                         const SizedBox(height: AppSpacing.xl),
                         Row(
                           children: [
@@ -360,27 +342,21 @@ class _OnlineHomeScreenState extends State<OnlineHomeScreen> {
                               physics: const NeverScrollableScrollPhysics(),
                               itemBuilder: (context, index) {
                                 final table = tables[index];
-                                return SmoothEntrance(
-                                  delayFraction: (index * 0.08).clamp(0.0, 0.4),
-                                  offset: const Offset(0, 10),
-                                  child: AnimatedPressScale(
-                                    enabled: !loading,
-                                    child: Card(
-                                      child: ListTile(
-                                        leading: const CircleAvatar(
-                                          child: Icon(Icons.public_rounded),
-                                        ),
-                                        title: Text(table.tableName),
-                                        subtitle: Text(
-                                          '${table.playerCount} / ${table.maxPlayers} players',
-                                        ),
-                                        trailing: FilledButton.tonal(
-                                          onPressed: loading
-                                              ? null
-                                              : () => _join(table),
-                                          child: const Text('Join'),
-                                        ),
-                                      ),
+                                // delayFraction: (index * 0.08).clamp(0.0, 0.4),
+                                return Card(
+                                  child: ListTile(
+                                    leading: const CircleAvatar(
+                                      child: Icon(Icons.public_rounded),
+                                    ),
+                                    title: Text(table.tableName),
+                                    subtitle: Text(
+                                      '${table.playerCount} / ${table.maxPlayers} players',
+                                    ),
+                                    trailing: FilledButton.tonal(
+                                      onPressed: loading
+                                          ? null
+                                          : () => _join(table),
+                                      child: const Text('Join'),
                                     ),
                                   ),
                                 );
@@ -426,18 +402,16 @@ class _OnlineActionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedPressScale(
-      child: Card(
-        child: ListTile(
-          onTap: onTap,
-          leading: CircleAvatar(
-            backgroundColor: AppColors.surfaceElevated,
-            child: Icon(icon, color: AppColors.actionAccentLight),
-          ),
-          title: Text(title),
-          subtitle: Text(subtitle),
-          trailing: const Icon(Icons.arrow_forward_rounded),
+    return Card(
+      child: ListTile(
+        onTap: onTap,
+        leading: CircleAvatar(
+          backgroundColor: AppColors.surfaceElevated,
+          child: Icon(icon, color: AppColors.actionAccentLight),
         ),
+        title: Text(title),
+        subtitle: Text(subtitle),
+        trailing: const Icon(Icons.arrow_forward_rounded),
       ),
     );
   }

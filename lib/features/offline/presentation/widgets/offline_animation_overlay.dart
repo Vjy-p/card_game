@@ -6,8 +6,8 @@ import 'package:card_game/features/offline/controllers/animations/game_animation
 import 'package:card_game/features/offline/controllers/game_controller.dart';
 import 'package:card_game/features/offline/presentation/widgets/cards/card_back.dart';
 import 'package:card_game/features/offline/presentation/widgets/cards/card_face.dart';
-import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
 
 class OfflineAnimationOverlay extends StatefulWidget {
   const OfflineAnimationOverlay({super.key});

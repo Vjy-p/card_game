@@ -1,3 +1,4 @@
+import 'package:card_game/core/router/app_material_app.dart';
 import 'package:card_game/core/router/app_route.dart';
 import 'package:card_game/core/services/common_services.dart';
 import 'package:card_game/core/theme/app_theme.dart';
@@ -7,9 +8,9 @@ import 'package:card_game/features/online/room/controllers/room_controller.dart'
 import 'package:card_game/features/online/room/models/online_table_entities.dart';
 import 'package:card_game/features/online/room/models/room_lobby_snapshot.dart';
 import 'package:card_game/features/online/room/repositories/supabase_room_repository.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
 
 class _FakeLobbyRepo extends Fake implements SupabaseRoomRepository {
   List<PublicTableSummary> tablesToReturn = const [];
@@ -73,7 +74,7 @@ void main() {
     Get.put(RoomController(repo));
 
     await tester.pumpWidget(
-      GetMaterialApp(theme: AppTheme.dark, home: const OnlineHomeScreen()),
+      AppMaterialApp(theme: AppTheme.dark, home: const OnlineHomeScreen()),
     );
     await tester.pumpAndSettle();
 
@@ -108,7 +109,7 @@ void main() {
     Get.put(RoomController(repo));
 
     await tester.pumpWidget(
-      GetMaterialApp(theme: AppTheme.dark, home: const OnlineHomeScreen()),
+      AppMaterialApp(theme: AppTheme.dark, home: const OnlineHomeScreen()),
     );
     await tester.pumpAndSettle();
 
@@ -122,7 +123,7 @@ void main() {
       Get.put(RoomController(repo));
 
       await tester.pumpWidget(
-        GetMaterialApp(
+        AppMaterialApp(
           theme: AppTheme.dark,
           initialRoute: AppRoute.publicMatchmaking.path,
           getPages: [
@@ -170,7 +171,7 @@ void main() {
     Get.put(RoomController(repo));
 
     await tester.pumpWidget(
-      GetMaterialApp(theme: AppTheme.dark, home: const OnlineHomeScreen()),
+      AppMaterialApp(theme: AppTheme.dark, home: const OnlineHomeScreen()),
     );
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
@@ -183,7 +184,7 @@ void main() {
       controller.snapshot.value = _sampleLobby(playerCount: 5, asHost: true);
 
       await tester.pumpWidget(
-        GetMaterialApp(theme: AppTheme.dark, home: const LobbyScreen()),
+        AppMaterialApp(theme: AppTheme.dark, home: const LobbyScreen()),
       );
       await tester.pumpAndSettle();
 
@@ -209,7 +210,7 @@ void main() {
       controller.snapshot.value = _sampleLobby(playerCount: 2, asHost: false);
 
       await tester.pumpWidget(
-        GetMaterialApp(theme: AppTheme.dark, home: const LobbyScreen()),
+        AppMaterialApp(theme: AppTheme.dark, home: const LobbyScreen()),
       );
       await tester.pump(const Duration(milliseconds: 500));
 

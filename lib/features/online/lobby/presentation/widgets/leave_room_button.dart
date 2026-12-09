@@ -1,8 +1,7 @@
 import 'package:card_game/core/router/app_route.dart';
-import 'package:card_game/core/widgets/smooth_animations.dart';
 import 'package:card_game/features/online/room/controllers/room_controller.dart';
-import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Prompts the user to confirm leaving the lobby and cleans up room state.
 Future<void> confirmAndLeaveLobby(RoomController controller) async {
@@ -36,12 +35,10 @@ class LeaveRoomButton extends GetView<RoomController> {
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedPressScale(
-      child: OutlinedButton.icon(
-        onPressed: () => confirmAndLeaveLobby(controller),
-        icon: const Icon(Icons.logout),
-        label: const Text('Leave Room'),
-      ),
+    return OutlinedButton.icon(
+      onPressed: () => confirmAndLeaveLobby(controller),
+      icon: const Icon(Icons.logout),
+      label: const Text('Leave Room'),
     );
   }
 }

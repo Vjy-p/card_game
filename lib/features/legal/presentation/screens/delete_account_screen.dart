@@ -2,7 +2,7 @@ import 'package:card_game/core/router/can_go_back.dart';
 import 'package:card_game/core/services/common_services.dart';
 import 'package:card_game/core/theme/app_colors.dart';
 import 'package:card_game/utils/custom_back_button.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class DeleteAccountScreen extends StatelessWidget {
   const DeleteAccountScreen({super.key});

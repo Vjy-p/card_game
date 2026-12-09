@@ -4,8 +4,8 @@ import 'package:card_game/core/theme/app_spacing.dart';
 import 'package:card_game/features/onboarding/controllers/onboarding_controller.dart';
 import 'package:card_game/features/onboarding/presentation/widgets/onboarding_page.dart';
 import 'package:card_game/features/onboarding/presentation/widgets/onboarding_progress.dart';
-import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
 
 class OnboardingScreen extends StatelessWidget {
   const OnboardingScreen({super.key});

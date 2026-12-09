@@ -2,15 +2,14 @@ import 'package:card_game/core/theme/app_colors.dart';
 import 'package:card_game/core/theme/app_radius.dart';
 import 'package:card_game/core/theme/app_spacing.dart';
 import 'package:card_game/core/theme/app_theme.dart';
-import 'package:card_game/core/widgets/smooth_animations.dart';
 import 'package:card_game/features/authentication/controllers/authentication_controller.dart';
 import 'package:card_game/features/profile/controllers/profile_controller.dart';
 import 'package:card_game/features/profile/presentation/widgets/profile_row_widget.dart';
 import 'package:card_game/features/profile/presentation/widgets/profile_widget.dart';
 import 'package:card_game/utils/custom_back_button.dart';
 import 'package:card_game/utils/custom_loading.dart';
-import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
 
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
@@ -70,13 +69,9 @@ class ProfileScreen extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.center,
                         mainAxisAlignment: MainAxisAlignment.start,
                         children: [
-                          SmoothEntrance(
-                            offset: const Offset(0, 10),
-                            child: ProfileWidget(
-                              name: controller.userDetails?.displayName ?? '',
-                              profilePath:
-                                  controller.userDetails?.photoUrl ?? '',
-                            ),
+                          ProfileWidget(
+                            name: controller.userDetails?.displayName ?? '',
+                            profilePath: controller.userDetails?.photoUrl ?? '',
                           ),
                           ProfileRowWidget(
                             label: 'Email',

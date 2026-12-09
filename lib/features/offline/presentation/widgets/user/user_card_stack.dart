@@ -3,8 +3,8 @@ import 'package:card_game/core/theme/card_dimensions.dart';
 import 'package:card_game/features/offline/controllers/animations/game_animation_controller.dart';
 import 'package:card_game/features/offline/controllers/game_controller.dart';
 import 'package:card_game/features/offline/presentation/widgets/user/user_card_tile.dart';
-import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
 
 class UserCardStack extends StatelessWidget {
   const UserCardStack({super.key});

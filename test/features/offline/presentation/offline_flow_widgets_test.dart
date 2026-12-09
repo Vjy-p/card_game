@@ -14,8 +14,8 @@ import 'package:card_game/features/offline/presentation/widgets/opponent/opponen
 import 'package:card_game/features/offline/presentation/widgets/opponent/opponent_widget.dart';
 import 'package:card_game/features/offline/presentation/widgets/table/center_table/closed_deck.dart';
 import 'package:card_game/features/offline/presentation/widgets/user/action_bar/action_bar.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 void main() {
   const sampleCard = PlayingCard(

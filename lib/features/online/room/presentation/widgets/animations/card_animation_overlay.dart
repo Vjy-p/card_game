@@ -5,8 +5,8 @@ import 'package:card_game/features/online/room/models/card_animation_type.dart';
 import 'package:card_game/features/online/room/models/card_model.dart';
 import 'package:card_game/features/online/room/models/seat_player.dart';
 import 'package:card_game/features/online/room/presentation/widgets/online_card_face.dart';
-import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
 
 class CardAnimationOverlay extends StatefulWidget {
   const CardAnimationOverlay({super.key});

@@ -7,8 +7,8 @@ import 'package:card_game/core/theme/app_spacing.dart';
 import 'package:card_game/features/splash/controllers/splash_controller.dart';
 import 'package:card_game/features/splash/presentation/widgets/splash_brand_mark.dart';
 import 'package:card_game/utils/custom_loading.dart';
-import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});

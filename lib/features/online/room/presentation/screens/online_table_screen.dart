@@ -13,8 +13,8 @@ import 'package:card_game/features/online/room/presentation/widgets/player_widge
 import 'package:card_game/features/online/room/presentation/widgets/user/online_user_widget.dart';
 import 'package:card_game/utils/custom_back_button.dart';
 import 'package:confetti/confetti.dart';
-import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
 
 class OnlineTableWidget extends GetView<OnlineGameController> {
   const OnlineTableWidget({super.key});

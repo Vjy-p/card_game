@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
 import 'package:google_sign_in_web/web_only.dart' as google_web;
+import 'package:material_ui/material_ui.dart';
 
 Widget getGoogleSignInButton({Future<void> Function()? onPressed}) {
   return const GoogleSignInWebButton();
