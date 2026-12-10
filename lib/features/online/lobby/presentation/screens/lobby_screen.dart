@@ -1,6 +1,7 @@
 import 'package:card_game/core/responsive/get_device.dart';
 import 'package:card_game/core/theme/app_colors.dart';
 import 'package:card_game/core/theme/app_spacing.dart';
+import 'package:card_game/features/ads/presentation/widgets/banner_ad_widget.dart';
 import 'package:card_game/features/online/lobby/presentation/widgets/invite_card.dart';
 import 'package:card_game/features/online/lobby/presentation/widgets/leave_room_button.dart';
 import 'package:card_game/features/online/lobby/presentation/widgets/lobby_footer.dart';
@@ -24,10 +25,20 @@ class LobbyScreen extends GetView<RoomController> {
       },
       child: Scaffold(
         backgroundColor: AppColors.backgroundPrimary,
+        appBar: AppBar(
+          titleSpacing: AppSpacing.xs,
+          leading: Padding(
+            padding: const EdgeInsets.only(left: AppSpacing.xxs),
+            child: CustomBackButton(
+              onTap: () => confirmAndLeaveLobby(controller),
+            ),
+          ),
+          actionsPadding: EdgeInsets.zero,
+          title: const BannerAdWidget(),
+        ),
         body: SafeArea(
           child: Obx(() {
             final players = controller.players;
-
             return Align(
               alignment: Alignment.topCenter,
               child: Container(
@@ -39,9 +50,10 @@ class LobbyScreen extends GetView<RoomController> {
                       : Get.width / 2,
                 ),
                 alignment: Alignment.topCenter,
+                padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
                 child: Column(
+                  spacing: AppSpacing.sm,
                   children: [
-                    _buildTopBar(),
                     Expanded(
                       child: ListView.builder(
                         itemCount: players.length,
@@ -65,31 +77,6 @@ class LobbyScreen extends GetView<RoomController> {
             );
           }),
         ),
-      ),
-    );
-  }
-
-  Widget _buildTopBar() {
-    return Padding(
-      padding: const EdgeInsets.all(16),
-      child: Row(
-        children: [
-          CustomBackButton(onTap: () => confirmAndLeaveLobby(controller)),
-          Expanded(
-            child: Text(
-              controller.roomName.isNotEmpty ? controller.roomName : 'Lobby',
-              textAlign: TextAlign.center,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                color: AppColors.lightSurface,
-                fontSize: 20,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-          ),
-          const SizedBox(width: 48),
-        ],
       ),
     );
   }

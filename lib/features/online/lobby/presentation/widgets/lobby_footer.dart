@@ -23,14 +23,16 @@ class LobbyFooter extends GetView<RoomController> {
                 : 'Waiting for more players...');
 
       return Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.md,
+          vertical: AppSpacing.xxs,
+        ),
         child: Column(
           children: [
             Text(
               'Players: ${controller.playerCount}/${controller.maxPlayers}',
               style: const TextStyle(color: AppColors.textSecondary),
             ),
-            const SizedBox(height: 6),
             Text(
               statusText,
               style: const TextStyle(color: AppColors.textSecondary),

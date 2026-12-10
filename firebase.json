@@ -1,1 +1,55 @@
-{"flutter":{"platforms":{"android":{"default":{"projectId":"cardgame-ec818","appId":"1:659299176443:android:658042bdcc839ec12ec55e","fileOutput":"android/app/google-services.json"}},"ios":{"default":{"projectId":"cardgame-ec818","appId":"1:659299176443:ios:3212795ee05911872ec55e","uploadDebugSymbols":false,"fileOutput":"ios/Runner/GoogleService-Info.plist"}},"macos":{"default":{"projectId":"cardgame-ec818","appId":"1:659299176443:ios:3212795ee05911872ec55e","uploadDebugSymbols":false,"fileOutput":"macos/Runner/GoogleService-Info.plist"}},"dart":{"lib/firebase_options.dart":{"projectId":"cardgame-ec818","configurations":{"android":"1:659299176443:android:658042bdcc839ec12ec55e","ios":"1:659299176443:ios:3212795ee05911872ec55e","macos":"1:659299176443:ios:3212795ee05911872ec55e","web":"1:659299176443:web:ba5fd8b2dca8ee092ec55e","windows":"1:659299176443:web:09543d55ec841eec2ec55e"}}}}},"hosting":{"site":"cardgame-fourthcard","public":"build/web","ignore":["firebase.json","**/.*","**/node_modules/**"],"rewrites":[{"source":"**","destination":"/index.html"}]}}
+{
+  "flutter": {
+    "platforms": {
+      "android": {
+        "default": {
+          "projectId": "cardgame-ec818",
+          "appId": "1:659299176443:android:658042bdcc839ec12ec55e",
+          "fileOutput": "android/app/google-services.json"
+        }
+      },
+      "ios": {
+        "default": {
+          "projectId": "cardgame-ec818",
+          "appId": "1:659299176443:ios:3212795ee05911872ec55e",
+          "uploadDebugSymbols": false,
+          "fileOutput": "ios/Runner/GoogleService-Info.plist"
+        }
+      },
+      "macos": {
+        "default": {
+          "projectId": "cardgame-ec818",
+          "appId": "1:659299176443:ios:3212795ee05911872ec55e",
+          "uploadDebugSymbols": false,
+          "fileOutput": "macos/Runner/GoogleService-Info.plist"
+        }
+      },
+      "dart": {
+        "lib/firebase_options.dart": {
+          "projectId": "cardgame-ec818",
+          "configurations": {
+            "android": "1:659299176443:android:658042bdcc839ec12ec55e",
+            "ios": "1:659299176443:ios:3212795ee05911872ec55e",
+            "macos": "1:659299176443:ios:3212795ee05911872ec55e",
+            "web": "1:659299176443:web:ba5fd8b2dca8ee092ec55e",
+            "windows": "1:659299176443:web:09543d55ec841eec2ec55e"
+          }
+        }
+      }
+    }
+  },
+  "hosting": {
+    "public": "public",
+    "ignore": [
+      "firebase.json",
+      "**/.*",
+      "**/node_modules/**"
+    ],
+    "rewrites": [
+      {
+        "source": "**",
+        "destination": "/index.html"
+      }
+    ]
+  }
+}

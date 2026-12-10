@@ -5,6 +5,7 @@ import 'package:card_game/core/services/common_services.dart';
 import 'package:card_game/core/theme/app_colors.dart';
 import 'package:card_game/core/theme/app_motion.dart';
 import 'package:card_game/core/theme/app_spacing.dart';
+import 'package:card_game/features/ads/presentation/widgets/banner_ad_widget.dart';
 import 'package:card_game/features/online/create_table/controller/create_table_controller.dart';
 import 'package:card_game/features/online/room/controllers/join_table_controller.dart';
 import 'package:card_game/features/online/room/controllers/room_controller.dart';
@@ -102,7 +103,13 @@ class _OnlineHomeScreenState extends State<OnlineHomeScreen> {
     return Scaffold(
       appBar: AppBar(
         leading: const CustomBackButton(),
-        title: const Text('Play Online'),
+        actionsPadding: EdgeInsets.zero,
+        titleSpacing: 0,
+        title: Text(
+          'Find a table',
+          textAlign: TextAlign.center,
+          style: Theme.of(context).textTheme.headlineLarge,
+        ),
       ),
       body: LayoutBuilder(
         builder: (context, constraints) {
@@ -128,11 +135,7 @@ class _OnlineHomeScreenState extends State<OnlineHomeScreen> {
                       children: [
                         Column(
                           children: [
-                            Text(
-                              'Find a table',
-                              textAlign: TextAlign.center,
-                              style: Theme.of(context).textTheme.headlineLarge,
-                            ),
+                            const BannerAdWidget(),
                             const SizedBox(height: AppSpacing.xs),
                             Text(
                               'Jump into a quick match, create a table, or join by code.',
@@ -409,8 +412,16 @@ class _OnlineActionCard extends StatelessWidget {
           backgroundColor: AppColors.surfaceElevated,
           child: Icon(icon, color: AppColors.actionAccentLight),
         ),
-        title: Text(title),
-        subtitle: Text(subtitle),
+        title: Text(
+          title,
+          style: Theme.of(context).textTheme.titleLarge?.copyWith(fontSize: 20),
+        ),
+        subtitle: Text(
+          subtitle,
+          style: Theme.of(
+            context,
+          ).textTheme.bodyMedium?.copyWith(color: AppColors.cardBackBorder),
+        ),
         trailing: const Icon(Icons.arrow_forward_rounded),
       ),
     );

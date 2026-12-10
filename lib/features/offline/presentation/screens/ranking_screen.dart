@@ -49,7 +49,6 @@ class RankingScreen extends GetView<GameController> {
                     final handWidth = player.hand.isEmpty
                         ? 65.0
                         : 65.0 + (player.hand.length - 1) * 26.0;
-
                     return ExpansionTile(
                       initiallyExpanded: isFirst,
                       shape: RoundedRectangleBorder(

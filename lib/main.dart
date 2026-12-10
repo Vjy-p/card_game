@@ -102,7 +102,6 @@ class _CardGameAppState extends State<CardGameApp> {
     return AppMaterialApp(
       title: 'Card Game',
       debugShowCheckedModeBanner: false,
-
       scrollBehavior: const MaterialScrollBehavior().copyWith(
         dragDevices: {
           PointerDeviceKind.mouse,
