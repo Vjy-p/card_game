@@ -1,12 +1,24 @@
 import 'dart:developer';
 
 import 'package:get/get.dart';
-import 'package:get_storage/get_storage.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 class CommonServices {
-  static GetStorage box = GetStorage();
+  static SharedPreferencesWithCache? _prefs;
   static final Map<String, dynamic> _mockStorage = <String, dynamic>{};
+
+  /// Call once in main() before runApp().
+  static Future<void> init() async {
+    if (Get.testMode) return;
+    try {
+      _prefs ??= await SharedPreferencesWithCache.create(
+        cacheOptions: const SharedPreferencesWithCacheOptions(),
+      );
+    } catch (e, stackTrace) {
+      log('CommonServices.init failed: $e', stackTrace: stackTrace);
+    }
+  }
 
   static void setMockStorage([Map<String, dynamic>? initialValues]) {
     _mockStorage.clear();
@@ -20,7 +32,7 @@ class CommonServices {
       if (Get.testMode) {
         return _mockStorage[key];
       }
-      return box.read(key);
+      return _prefs?.get(key);
     } catch (e, stackTrace) {
       log('CommonServices._read($key) failed: $e', stackTrace: stackTrace);
       return null;
@@ -33,7 +45,26 @@ class CommonServices {
         _mockStorage[key] = value;
         return;
       }
-      await box.write(key, value);
+      final SharedPreferencesWithCache? prefs = _prefs;
+      if (prefs == null) {
+        log('CommonServices._write($key) skipped: init() not called');
+        return;
+      }
+      if (value == null) {
+        await prefs.remove(key);
+      } else if (value is String) {
+        await prefs.setString(key, value);
+      } else if (value is bool) {
+        await prefs.setBool(key, value);
+      } else if (value is int) {
+        await prefs.setInt(key, value);
+      } else if (value is double) {
+        await prefs.setDouble(key, value);
+      } else if (value is List<String>) {
+        await prefs.setStringList(key, value);
+      } else {
+        await prefs.setString(key, value.toString());
+      }
     } catch (e, stackTrace) {
       log('CommonServices._write($key) failed: $e', stackTrace: stackTrace);
     }
@@ -93,7 +124,7 @@ class CommonServices {
         _mockStorage.clear();
         return;
       }
-      await box.erase();
+      await _prefs?.clear();
       log('user clear data');
     } catch (e, stackTrace) {
       log('CommonServices.clearData failed: $e', stackTrace: stackTrace);

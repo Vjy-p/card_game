@@ -6,16 +6,17 @@ import 'package:card_game/core/router/app_material_app.dart';
 import 'package:card_game/core/router/app_pages.dart';
 import 'package:card_game/core/router/bindings.dart';
 import 'package:card_game/core/router/web_route_helper.dart';
+import 'package:card_game/core/services/common_services.dart';
 import 'package:card_game/core/theme/app_motion.dart';
 import 'package:card_game/core/theme/app_theme.dart';
 import 'package:card_game/firebase_options.dart';
 import 'package:card_game/utils/constants/constants.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_web_plugins/url_strategy.dart';
 import 'package:fluttertoast/fluttertoast.dart';
 import 'package:get/get.dart';
-import 'package:get_storage/get_storage.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:material_ui/material_ui.dart';
@@ -26,7 +27,6 @@ Future<void> main() async {
 
   usePathUrlStrategy();
 
-  // Run independent initializations concurrently to accelerate app launch
   await Future.wait([
     Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform),
     Supabase.initialize(
@@ -36,8 +36,9 @@ Future<void> main() async {
     GoogleSignIn.instance.initialize(
       serverClientId: kIsWeb ? null : Constants.googleServerClientKey,
     ),
-    GetStorage.init(),
+    CommonServices.init(),
   ]);
+  SemanticsBinding.instance.ensureSemantics();
 
   if (kDebugMode) {
     Supabase.instance.client.realtime.onOpen(() {

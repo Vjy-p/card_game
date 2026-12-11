@@ -7,6 +7,8 @@ import 'package:card_game/core/theme/app_motion.dart';
 import 'package:card_game/core/theme/app_spacing.dart';
 import 'package:card_game/features/ads/presentation/widgets/banner_ad_widget.dart';
 import 'package:card_game/features/online/create_table/controller/create_table_controller.dart';
+import 'package:card_game/features/online/online_home/presentation/widgets/message_card.dart';
+import 'package:card_game/features/online/online_home/presentation/widgets/online_action_card.dart';
 import 'package:card_game/features/online/room/controllers/join_table_controller.dart';
 import 'package:card_game/features/online/room/controllers/room_controller.dart';
 import 'package:card_game/features/online/room/models/online_table_entities.dart';
@@ -145,7 +147,6 @@ class _OnlineHomeScreenState extends State<OnlineHomeScreen> {
                             ),
                           ],
                         ),
-
                         const SizedBox(height: AppSpacing.lg),
                         Card(
                           child: Padding(
@@ -245,17 +246,16 @@ class _OnlineHomeScreenState extends State<OnlineHomeScreen> {
                             }),
                           ),
                         ),
-
                         const SizedBox(height: AppSpacing.md),
                         LayoutBuilder(
                           builder: (context, constraints) {
-                            final createCard = _OnlineActionCard(
+                            final createCard = OnlineActionCard(
                               title: 'Create Table',
                               subtitle: 'Host a private or public table',
                               icon: Icons.add_circle_outline_rounded,
                               onTap: _openCreateTable,
                             );
-                            final joinCard = _OnlineActionCard(
+                            final joinCard = OnlineActionCard(
                               title: 'Join Table',
                               subtitle: 'Enter a room code',
                               icon: Icons.login_rounded,
@@ -280,7 +280,6 @@ class _OnlineHomeScreenState extends State<OnlineHomeScreen> {
                             );
                           },
                         ),
-
                         const SizedBox(height: AppSpacing.xl),
                         Row(
                           children: [
@@ -323,14 +322,14 @@ class _OnlineHomeScreenState extends State<OnlineHomeScreen> {
                               ),
                             );
                           } else if (hasError && tables.isEmpty) {
-                            content = _MessageCard(
+                            content = MessageCard(
                               key: const ValueKey('error'),
                               message: 'Could not load public tables.',
                               actionLabel: 'Retry',
                               onAction: () => _roomController.getPublicRooms(),
                             );
                           } else if (tables.isEmpty) {
-                            content = _MessageCard(
+                            content = MessageCard(
                               key: const ValueKey('empty'),
                               message:
                                   'No open public tables right now. Host one or use Quick Match!',
@@ -388,80 +387,4 @@ class _OnlineHomeScreenState extends State<OnlineHomeScreen> {
       ),
     );
   }
-}
-
-class _OnlineActionCard extends StatelessWidget {
-  const _OnlineActionCard({
-    required this.title,
-    required this.subtitle,
-    required this.icon,
-    required this.onTap,
-  });
-
-  final String title;
-  final String subtitle;
-  final IconData icon;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Card(
-      child: ListTile(
-        onTap: onTap,
-        leading: CircleAvatar(
-          backgroundColor: AppColors.surfaceElevated,
-          child: Icon(icon, color: AppColors.actionAccentLight),
-        ),
-        title: Text(
-          title,
-          style: Theme.of(context).textTheme.titleLarge?.copyWith(fontSize: 20),
-        ),
-        subtitle: Text(
-          subtitle,
-          style: Theme.of(
-            context,
-          ).textTheme.bodyMedium?.copyWith(color: AppColors.cardBackBorder),
-        ),
-        trailing: const Icon(Icons.arrow_forward_rounded),
-      ),
-    );
-  }
-}
-
-class _MessageCard extends StatelessWidget {
-  const _MessageCard({
-    super.key,
-    required this.message,
-    this.actionLabel,
-    this.onAction,
-  });
-
-  final String message;
-  final String? actionLabel;
-  final VoidCallback? onAction;
-
-  @override
-  Widget build(BuildContext context) => Card(
-    child: Padding(
-      padding: const EdgeInsets.all(AppSpacing.lg),
-      child: Column(
-        children: [
-          Text(
-            message,
-            textAlign: TextAlign.center,
-            style: Theme.of(
-              context,
-            ).textTheme.bodyLarge?.copyWith(color: AppColors.textSecondary),
-          ),
-          if (onAction != null) ...[
-            const SizedBox(height: AppSpacing.md),
-            OutlinedButton(
-              onPressed: onAction,
-              child: Text(actionLabel ?? 'Retry'),
-            ),
-          ],
-        ],
-      ),
-    ),
-  );
 }

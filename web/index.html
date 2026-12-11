@@ -1,44 +1,53 @@
 <!doctype html>
-<html>
+<html lang="en">
   <head>
-    <!--
-    If you are serving your web app in a path other than the root, change the
-    href value below to reflect the base path you are serving from.
-
-    The path provided below has to start and end with a slash "/" in order for
-    it to work correctly.
-
-    For more details:
-    * https://developer.mozilla.org/en-US/docs/Web/HTML/Element/base
-
-    This is a placeholder for base href that will be replaced by the value of
-    the `--base-href` argument provided to `flutter build`.
-  -->
     <base href="$FLUTTER_BASE_HREF" />
 
     <meta charset="UTF-8" />
     <meta content="IE=Edge" http-equiv="X-UA-Compatible" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <title>Card Game - Play Online with Friends or Offline vs AI</title>
     <meta
       name="description"
-      content="Play an exciting multiplayer card game with friends, smart AI opponents, and strategic gameplay."
+      content="Play an exciting multiplayer card game with friends, smart AI opponents, and strategic gameplay. Create a room and start playing instantly in your browser."
     />
+    <meta name="robots" content="index, follow" />
+    <meta name="theme-color" content="#0D47A1" />
 
     <!-- Canonical URL -->
-    <link rel="canonical" href="https://vjy-p.github.io/card_game/" />
+    <link rel="canonical" href="https://cardgame-ec818.web.app/" />
 
     <!-- Open Graph / Social sharing -->
     <meta property="og:type" content="website" />
-    <meta property="og:url" content="https://vjy-p.github.io/card_game/" />
-    <meta property="og:title" content="Card Game" />
+    <meta property="og:site_name" content="Card Game" />
+    <meta property="og:title" content="Card Game - Play Online or Offline" />
     <meta
       property="og:description"
       content="Play an exciting multiplayer card game with friends, smart AI opponents, and strategic gameplay."
+    />
+    <meta property="og:url" content="https://cardgame-ec818.web.app/" />
+    <meta
+      property="og:image"
+      content="https://cardgame-ec818.web.app/icons/og-image.png"
+    />
+
+    <!-- Twitter/X -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Card Game - Play Online or Offline" />
+    <meta
+      name="twitter:description"
+      content="Play a multiplayer card game with friends in your browser."
+    />
+    <meta
+      name="twitter:image"
+      content="https://cardgame-ec818.web.app/icons/og-image.png"
     />
 
     <!-- iOS meta tags & icons -->
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black" />
-    <meta name="apple-mobile-web-app-title" content="card_game" />
+    <meta name="apple-mobile-web-app-title" content="Card Game" />
     <link rel="apple-touch-icon" href="icons/Icon-192.png" />
 
     <!-- Favicon -->
@@ -46,15 +55,13 @@
 
     <meta
       name="google-signin-client_id"
-      content="1092733022095-r6atmutnp4mb7p7lbdufjm7uqlrue63k.apps.googleusercontent.com"
+      content="659299176443-8f9ih6a5tt0jtgirpi0m9n23pcn2f8aj.apps.googleusercontent.com"
     />
-
-    <title>card_game</title>
     <link rel="manifest" href="manifest.json" />
 
     <meta
       name="google-site-verification"
-      content="blUm5VuLE64StxAnlrk5kBF5MUo85NtFVcRPsmjoXTA"
+      content="ZiHENMB7SnJqpTDMnPx8282UJj1_cfEmFzRopo2W0VA"
     />
 
     <script>
@@ -76,16 +83,33 @@
         }
       })(window.location);
     </script>
+
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "Card Game",
+        "url": "https://cardgame-ec818.web.app/",
+        "description": "Multiplayer card game with online rooms and offline play against AI.",
+        "applicationCategory": "GameApplication",
+        "operatingSystem": "Any",
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+      }
+    </script>
   </head>
   <body>
-    <!--
-    You can customize the "flutter_bootstrap.js" script.
-    This is useful to provide a custom configuration to the Flutter loader
-    or to give the user feedback during the initialization process.
+    <!-- Static text for search engines. Hidden once the app loads. -->
+    <div id="seo-content" style="position: absolute; left: -9999px">
+      <h1>Card Game - Play Online or Offline</h1>
+      <p>
+        Play an exciting multiplayer card game with friends, or challenge smart
+        AI opponents. Create a room, invite players, and start a game instantly
+        in your browser.
+      </p>
+      <h2>How to play</h2>
+      <p>Replace this with a short summary of your real game rules.</p>
+    </div>
 
-    For more details:
-    * https://docs.flutter.dev/platform-integration/web/initialization
-  -->
     <script src="flutter_bootstrap.js" async></script>
   </body>
 </html>

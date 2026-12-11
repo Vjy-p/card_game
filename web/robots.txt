@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://cardgame-ec818.web.app/sitemap.xml
