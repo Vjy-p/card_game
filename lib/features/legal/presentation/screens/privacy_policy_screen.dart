@@ -4,6 +4,7 @@ import 'package:card_game/features/legal/models/legal_content_model.dart';
 import 'package:card_game/features/legal/presentation/widgets/legal_footer.dart';
 import 'package:card_game/features/legal/presentation/widgets/legal_header.dart';
 import 'package:card_game/features/legal/presentation/widgets/legal_section.dart';
+import 'package:card_game/utils/constants/constants.dart';
 import 'package:card_game/utils/custom_back_button.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -162,7 +163,7 @@ class PrivacyPolicyScreen extends StatelessWidget {
                 title: 'Your Privacy Matters',
                 description:
                     'We respect your privacy and explain how information is handled when you use Card Game.',
-                lastUpdated: 'Last Updated: August 12, 2026',
+                lastUpdated: 'Last Updated: ${Constants.lastUpdated}',
               ),
 
               const SizedBox(height: 28),

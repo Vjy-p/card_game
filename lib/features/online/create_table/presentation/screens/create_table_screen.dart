@@ -164,14 +164,14 @@ class CreateTableScreen extends GetView<RoomController> {
                         SegmentedButton<TableVisibility>(
                           segments: const [
                             ButtonSegment(
-                              value: TableVisibility.privateTable,
-                              icon: Icon(Icons.lock_outline_rounded),
-                              label: Text('Private'),
-                            ),
-                            ButtonSegment(
                               value: TableVisibility.publicTable,
                               icon: Icon(Icons.public_rounded),
                               label: Text('Public'),
+                            ),
+                            ButtonSegment(
+                              value: TableVisibility.privateTable,
+                              icon: Icon(Icons.lock_outline_rounded),
+                              label: Text('Private'),
                             ),
                           ],
                           selected: {form.visibility.value},

@@ -106,6 +106,11 @@ void main() {
 
       final revisions = await repo.watchLobbyRevision(roomId: 'r1').toList();
       expect(revisions, isEmpty);
+
+      final publicFeedRevisions = await repo
+          .watchPublicTablesRevision()
+          .toList();
+      expect(publicFeedRevisions, isEmpty);
     },
   );
 

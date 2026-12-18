@@ -96,6 +96,21 @@
         "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
       }
     </script>
+    <script>
+      // 1. Ask for confirmation before reload / close
+      window.addEventListener("beforeunload", function (e) {
+        e.preventDefault();
+        e.returnValue = "";
+      });
+
+      // 2. If this page load is a reload, reset the URL so the app starts at home
+      (function () {
+        var nav = performance.getEntriesByType("navigation")[0];
+        if (nav && nav.type === "reload") {
+          history.replaceState(null, "", document.baseURI);
+        }
+      })();
+    </script>
   </head>
   <body>
     <!-- Static text for search engines. Hidden once the app loads. -->

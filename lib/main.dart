@@ -34,7 +34,7 @@ Future<void> main() async {
       publishableKey: Constants.supabaseKey,
     ),
     GoogleSignIn.instance.initialize(
-      serverClientId: kIsWeb ? null : Constants.googleServerClientKey,
+      serverClientId: kIsWeb ? null : Constants.googleWebClientId,
     ),
     CommonServices.init(),
   ]);

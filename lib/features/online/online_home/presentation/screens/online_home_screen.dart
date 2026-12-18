@@ -41,10 +41,11 @@ class _OnlineHomeScreenState extends State<OnlineHomeScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
         _roomController.getPublicRooms();
+        _roomController.watchPublicRooms();
       }
     });
     if (!Get.testMode) {
-      _refreshTimer = Timer.periodic(const Duration(seconds: 5), (_) {
+      _refreshTimer = Timer.periodic(const Duration(seconds: 15), (_) {
         if (!mounted) return;
         final isCurrent = ModalRoute.of(context)?.isCurrent ?? false;
         if (isCurrent && !_roomController.isLoading.value) {
@@ -57,6 +58,7 @@ class _OnlineHomeScreenState extends State<OnlineHomeScreen> {
   @override
   void dispose() {
     _refreshTimer?.cancel();
+    _roomController.stopWatchingPublicRooms();
     _nameController.dispose();
     super.dispose();
   }

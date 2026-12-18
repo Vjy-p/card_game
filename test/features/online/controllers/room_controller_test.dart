@@ -10,9 +10,22 @@ import 'package:get/get.dart';
 
 class _FakeRoomRepository extends Fake implements SupabaseRoomRepository {
   final revisionController = StreamController<int>.broadcast();
+  final publicTablesRevisionController = StreamController<int>.broadcast();
   int leaveCallCount = 0;
   int startCallCount = 0;
   int fetchCount = 0;
+  int getPublicTablesCount = 0;
+  int heartbeatCallCount = 0;
+  final List<String> heartbeatRoomIds = <String>[];
+  List<PublicTableSummary> publicTablesToReturn = const [
+    PublicTableSummary(
+      roomId: 'room_1',
+      tableName: 'Open Sapphire',
+      playerCount: 2,
+      maxPlayers: 4,
+      createdAt: null,
+    ),
+  ];
   bool returnPlayingOnFetch = false;
 
   static const hostPlayer = RoomLobbyPlayer(
@@ -64,16 +77,10 @@ class _FakeRoomRepository extends Fake implements SupabaseRoomRepository {
   }
 
   @override
-  Future<List<PublicTableSummary>> getPublicTables({int limit = 20}) async =>
-      const [
-        PublicTableSummary(
-          roomId: 'room_1',
-          tableName: 'Open Sapphire',
-          playerCount: 2,
-          maxPlayers: 4,
-          createdAt: null,
-        ),
-      ];
+  Future<List<PublicTableSummary>> getPublicTables({int limit = 20}) async {
+    getPublicTablesCount++;
+    return publicTablesToReturn;
+  }
 
   @override
   Future<List<RejoinableSession>> discoverRejoinableSessions() async => const [
@@ -133,11 +140,22 @@ class _FakeRoomRepository extends Fake implements SupabaseRoomRepository {
   }
 
   @override
+  Future<void> heartbeatPresence({required String roomId}) async {
+    heartbeatCallCount++;
+    heartbeatRoomIds.add(roomId);
+  }
+
+  @override
   Stream<int> watchLobbyRevision({required String roomId}) =>
       revisionController.stream;
 
+  @override
+  Stream<int> watchPublicTablesRevision() =>
+      publicTablesRevisionController.stream;
+
   void dispose() {
     revisionController.close();
+    publicTablesRevisionController.close();
   }
 }
 
@@ -255,5 +273,80 @@ void main() {
     final snap = dto.toDomain();
     expect(snap.hostPlayer.playerId, 'p2');
     expect(snap.isLocalHost, isTrue);
+  });
+
+  test('lobby heartbeat runs while waiting and stops on start or leave', () async {
+    final controller = Get.put(
+      RoomController(
+        repo,
+        enableHeartbeatInTest: true,
+        heartbeatInterval: const Duration(milliseconds: 25),
+      ),
+    );
+
+    await controller.createTable(
+      displayName: 'Host',
+      tableName: 'Sapphire Table',
+      maxPlayers: 4,
+      visibility: 'private',
+    );
+
+    expect(repo.heartbeatCallCount, 1);
+    expect(repo.heartbeatRoomIds, ['room_1']);
+
+    await Future<void>.delayed(const Duration(milliseconds: 70));
+    expect(repo.heartbeatCallCount, greaterThanOrEqualTo(2));
+
+    await controller.leaveLobby();
+    final countAfterLeave = repo.heartbeatCallCount;
+
+    await Future<void>.delayed(const Duration(milliseconds: 70));
+    expect(repo.heartbeatCallCount, countAfterLeave);
+
+    await controller.createTable(
+      displayName: 'Host',
+      tableName: 'Sapphire Table',
+      maxPlayers: 4,
+      visibility: 'private',
+    );
+    final countBeforeStart = repo.heartbeatCallCount;
+    await controller.startGame();
+    await Future<void>.delayed(const Duration(milliseconds: 70));
+    expect(repo.heartbeatCallCount, countBeforeStart);
+  });
+
+  test('watchPublicRooms refreshes publicTables immediately on feed updates', () async {
+    repo.publicTablesToReturn = const [];
+    final controller = Get.put(
+      RoomController(repo, enablePublicTablesWatchInTest: true),
+    );
+
+    await controller.getPublicRooms();
+    expect(controller.publicTables, isEmpty);
+
+    controller.watchPublicRooms();
+    repo.publicTablesRevisionController.add(1);
+    await Future<void>.delayed(Duration.zero);
+
+    repo.publicTablesToReturn = const [
+      PublicTableSummary(
+        roomId: 'room_2',
+        tableName: 'Live Table',
+        playerCount: 1,
+        maxPlayers: 4,
+        createdAt: null,
+      ),
+    ];
+    repo.publicTablesRevisionController.add(2);
+    await Future<void>.delayed(Duration.zero);
+
+    expect(controller.publicTables.length, 1);
+    expect(controller.publicTables.first.tableName, 'Live Table');
+
+    final countBeforeStop = repo.getPublicTablesCount;
+    controller.stopWatchingPublicRooms();
+    repo.publicTablesRevisionController.add(3);
+    await Future<void>.delayed(Duration.zero);
+    expect(repo.getPublicTablesCount, countBeforeStop);
   });
 }

@@ -13,7 +13,7 @@ class CreateTableController extends GetxController {
   final tableFocus = FocusNode();
   final maxPlayersFocus = FocusNode();
 
-  final visibility = TableVisibility.privateTable.obs;
+  final visibility = TableVisibility.publicTable.obs;
 
   final maxPlayers = 4.obs;
   final List<int> maxPlayersList = [2, 3, 4, 5, 6, 7, 8, 9, 10];
@@ -39,10 +39,7 @@ class CreateTableController extends GetxController {
     return formKey.currentState?.validate() ?? false;
   }
 
-  void nextFocus({
-    required FocusNode currentFocus,
-    FocusNode? nextFocus,
-  }) {
+  void nextFocus({required FocusNode currentFocus, FocusNode? nextFocus}) {
     currentFocus.unfocus();
     if (nextFocus != null) {
       nextFocus.requestFocus();

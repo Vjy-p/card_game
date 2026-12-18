@@ -22,12 +22,19 @@ Deno.serve(async (request) => {
     }
 
     const schedulerSecret = Deno.env.get("TIMEOUT_WORKER_SECRET");
-    const suppliedSecret =
+    const maintenanceSecret = Deno.env.get("GAME_MAINTENANCE_SECRET");
+    const suppliedSchedulerSecret =
       request.headers.get("x-timeout-worker-secret") ?? "";
-    if (
-      !schedulerSecret ||
-      !timingSafeEqual(suppliedSecret, schedulerSecret)
-    ) {
+    const suppliedMaintenanceSecret =
+      request.headers.get("x-game-maintenance-secret") ?? "";
+
+    const isAuthorized =
+      (Boolean(schedulerSecret) &&
+        timingSafeEqual(suppliedSchedulerSecret, schedulerSecret!)) ||
+      (Boolean(maintenanceSecret) &&
+        timingSafeEqual(suppliedMaintenanceSecret, maintenanceSecret!));
+
+    if (!isAuthorized) {
       return json({ error: "unauthorized", request_id: requestId }, 401);
     }
 
@@ -71,8 +78,10 @@ Deno.serve(async (request) => {
       );
     }
 
-    const cleanup = await client.rpc("cleanup_abandoned_game_rooms", {
-      p_older_than_hours: 24,
+    const cleanup = await client.rpc("cleanup_stale_game_rooms", {
+      p_waiting_stale_minutes: 30,
+      p_playing_abandoned_minutes: 30,
+      p_finished_older_than_minutes: 120,
       p_limit: 100,
     });
     if (cleanup.error) {

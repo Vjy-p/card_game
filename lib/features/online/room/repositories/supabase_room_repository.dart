@@ -186,18 +186,37 @@ class SupabaseRoomRepository extends GetxService {
   }
 
   Stream<int> watchLobbyRevision({required String roomId}) {
-    try {
-      return _client
-          .from('rooms')
+    return _watchRevisionStream(
+      operation: 'watchLobbyRevision',
+      streamFactory: () =>
+          _client.from('rooms').stream(primaryKey: ['id']).eq('id', roomId),
+    );
+  }
+
+  /// Watches the global public-tables feed revision for immediate lobby list updates.
+  Stream<int> watchPublicTablesRevision() {
+    return _watchRevisionStream(
+      operation: 'watchPublicTablesRevision',
+      streamFactory: () => _client
+          .from('public_tables_feed')
           .stream(primaryKey: ['id'])
-          .eq('id', roomId)
+          .eq('id', 1),
+    );
+  }
+
+  Stream<int> _watchRevisionStream({
+    required String operation,
+    required Stream<List<Map<String, dynamic>>> Function() streamFactory,
+  }) {
+    try {
+      return streamFactory()
           .map((rows) {
             try {
-              log('STREAM EVENT: $rows');
+              log('STREAM EVENT ($operation): $rows');
               return rows.isEmpty ? 0 : _int(rows.first['revision']);
             } catch (e, stackTrace) {
               log(
-                'SupabaseRoomRepository.watchLobbyRevision map failed: $e',
+                'SupabaseRoomRepository.$operation map failed: $e',
                 stackTrace: stackTrace,
               );
               return 0;
@@ -205,13 +224,13 @@ class SupabaseRoomRepository extends GetxService {
           })
           .handleError((Object e, StackTrace stackTrace) {
             log(
-              'SupabaseRoomRepository.watchLobbyRevision stream error: $e',
+              'SupabaseRoomRepository.$operation stream error: $e',
               stackTrace: stackTrace,
             );
           });
     } catch (e, stackTrace) {
       log(
-        'SupabaseRoomRepository.watchLobbyRevision failed: $e',
+        'SupabaseRoomRepository.$operation failed: $e',
         stackTrace: stackTrace,
       );
       return const Stream<int>.empty();
@@ -241,6 +260,21 @@ class SupabaseRoomRepository extends GetxService {
         params: {'p_room_id': roomId, 'p_expected_revision': expectedRevision},
       );
     });
+  }
+
+  /// Refreshes lobby presence so active waiting rooms are not marked stale.
+  Future<void> heartbeatPresence({required String roomId}) async {
+    try {
+      await _client.rpc(
+        'heartbeat_game_presence',
+        params: {'p_room_id': roomId},
+      );
+    } catch (e, stackTrace) {
+      log(
+        'SupabaseRoomRepository.heartbeatPresence failed: $e',
+        stackTrace: stackTrace,
+      );
+    }
   }
 
   static RoomLobbySnapshot _snapshot(dynamic value) =>

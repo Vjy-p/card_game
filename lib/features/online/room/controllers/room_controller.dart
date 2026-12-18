@@ -10,9 +10,19 @@ import 'package:card_game/features/online/room/repositories/supabase_room_reposi
 import 'package:get/get.dart';
 
 class RoomController extends BaseController {
-  RoomController(this._repository);
+  RoomController(
+    this._repository, {
+    bool enableHeartbeatInTest = false,
+    bool enablePublicTablesWatchInTest = false,
+    Duration heartbeatInterval = const Duration(seconds: 20),
+  }) : _enableHeartbeatInTest = enableHeartbeatInTest,
+       _enablePublicTablesWatchInTest = enablePublicTablesWatchInTest,
+       _heartbeatInterval = heartbeatInterval;
 
   final SupabaseRoomRepository _repository;
+  final bool _enableHeartbeatInTest;
+  final bool _enablePublicTablesWatchInTest;
+  final Duration _heartbeatInterval;
 
   // ----------------------------
   // Lobby
@@ -33,9 +43,14 @@ class RoomController extends BaseController {
   final privateInvite = Rxn<PrivateTableInvite>();
 
   StreamSubscription<int>? _revisionSubscription;
+  StreamSubscription<int>? _publicTablesSubscription;
+  Timer? _heartbeatTimer;
   String? _navigatedGameRoomId;
   bool _isFetchingRevision = false;
   bool _hasPendingRevision = false;
+  int? _lastPublicTablesRevision;
+  bool _isRefreshingPublicTables = false;
+  bool _hasPendingPublicTablesRefresh = false;
 
   RoomLobbySnapshot? get room => snapshot.value;
 
@@ -62,6 +77,7 @@ class RoomController extends BaseController {
 
   @override
   void onClose() {
+    stopWatchingPublicRooms();
     clearData();
     super.onClose();
   }
@@ -151,12 +167,57 @@ class RoomController extends BaseController {
     await execute(() async {
       final result = await _repository.getPublicTables();
 
-      publicTables.value = List.from(result);
+      publicTables.assignAll(result);
       if (publicTables.isEmpty && createIfEmpty) {
         await _createAndRefreshPublicTable();
       }
       log('get table resp ${publicTables.toJson()}');
     }, showLoading: showLoading);
+  }
+
+  /// Subscribes to live public-table updates so new/updated rooms appear immediately.
+  void watchPublicRooms() {
+    if (Get.testMode && !_enablePublicTablesWatchInTest) return;
+    stopWatchingPublicRooms();
+    _publicTablesSubscription = _repository.watchPublicTablesRevision().listen((
+      revision,
+    ) async {
+      final previous = _lastPublicTablesRevision;
+      _lastPublicTablesRevision = revision;
+      if (previous != null && revision == previous) return;
+      await _refreshPublicTablesQuietly();
+    });
+  }
+
+  void stopWatchingPublicRooms() {
+    _publicTablesSubscription?.cancel();
+    _publicTablesSubscription = null;
+    _lastPublicTablesRevision = null;
+    _hasPendingPublicTablesRefresh = false;
+  }
+
+  Future<void> _refreshPublicTablesQuietly() async {
+    if (_isRefreshingPublicTables) {
+      _hasPendingPublicTablesRefresh = true;
+      return;
+    }
+    _isRefreshingPublicTables = true;
+    try {
+      do {
+        _hasPendingPublicTablesRefresh = false;
+        final result = await _repository.getPublicTables();
+        if (!isClosed) {
+          publicTables.assignAll(result);
+        }
+      } while (_hasPendingPublicTablesRefresh && !isClosed);
+    } catch (e, stackTrace) {
+      log(
+        'RoomController._refreshPublicTablesQuietly failed: $e',
+        stackTrace: stackTrace,
+      );
+    } finally {
+      _isRefreshingPublicTables = false;
+    }
   }
 
   Future<void> _createAndRefreshPublicTable({String? displayName}) async {
@@ -259,6 +320,7 @@ class RoomController extends BaseController {
       if (result.status == 'playing') {
         startedRoomId.value = result.roomId;
         _navigatedGameRoomId = result.roomId;
+        _stopLobbyHeartbeat();
         _revisionSubscription?.cancel();
         _revisionSubscription = null;
       } else {
@@ -306,6 +368,7 @@ class RoomController extends BaseController {
       );
 
       startedRoomId.value = id;
+      _stopLobbyHeartbeat();
     });
   }
 
@@ -341,6 +404,7 @@ class RoomController extends BaseController {
     _revisionSubscription?.cancel();
     _navigatedGameRoomId = null;
     _hasPendingRevision = false;
+    _startLobbyHeartbeat(roomId);
 
     _revisionSubscription = _repository
         .watchLobbyRevision(roomId: roomId)
@@ -361,6 +425,7 @@ class RoomController extends BaseController {
               if (snap.status == 'playing' && _navigatedGameRoomId != roomId) {
                 _navigatedGameRoomId = roomId;
                 startedRoomId.value = roomId;
+                _stopLobbyHeartbeat();
                 _revisionSubscription?.cancel();
                 _revisionSubscription = null;
                 AppRoute.gameTable.offAll(
@@ -380,6 +445,32 @@ class RoomController extends BaseController {
             _isFetchingRevision = false;
           }
         });
+  }
+
+  void _startLobbyHeartbeat(String roomId) {
+    _stopLobbyHeartbeat();
+    if (roomId.isEmpty) return;
+    if (Get.testMode && !_enableHeartbeatInTest) return;
+    _repository.heartbeatPresence(roomId: roomId);
+    _heartbeatTimer = Timer.periodic(_heartbeatInterval, (_) {
+      if (isClosed) {
+        _stopLobbyHeartbeat();
+        return;
+      }
+      final current = snapshot.value;
+      if (current == null ||
+          current.roomId != roomId ||
+          current.status != 'waiting') {
+        _stopLobbyHeartbeat();
+        return;
+      }
+      _repository.heartbeatPresence(roomId: roomId);
+    });
+  }
+
+  void _stopLobbyHeartbeat() {
+    _heartbeatTimer?.cancel();
+    _heartbeatTimer = null;
   }
 
   // Add this method to RoomController
@@ -407,6 +498,7 @@ class RoomController extends BaseController {
   }
 
   void clearData() {
+    _stopLobbyHeartbeat();
     _revisionSubscription?.cancel();
     _revisionSubscription = null;
     snapshot.value = null;
@@ -416,8 +508,6 @@ class RoomController extends BaseController {
     _hasPendingRevision = false;
     rejoinableSessions.clear();
     privateInvite.value = null;
-    _revisionSubscription?.cancel();
-    _revisionSubscription = null;
     log('RoomController close ${identityHashCode(this)}');
   }
 }
